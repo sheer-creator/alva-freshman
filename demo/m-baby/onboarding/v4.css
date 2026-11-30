@@ -433,4 +433,37 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 .v4-follow-page .v4-x-summary{padding:11.5px 15.5px;min-height:0}
 .v4-x-summary>.v4-x-row:first-child{height:42px}.v4-x-summary>.v4-x-row:last-child{height:20px}
 /* Landing · the stage also fades out above the title (bg-container 0 → 100%), like the top */
-.v4-landing .v4-stage::after{content:'';position:absolute;left:0;right:0;bottom:0;height:120px;z-index:4;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg-container) 0%,transparent),color-mix(in srgb,var(--bg-container) 90%,transparent) 60%,var(--bg-container))}
+.v4-landing .v4-stage::after{content:'';opacity:var(--v4-foot,1);position:absolute;left:0;right:0;bottom:0;height:80px;z-index:4;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg-container) 0%,transparent),color-mix(in srgb,var(--bg-container) 90%,transparent) 60%,var(--bg-container))}
+
+/* Landing · new order (Figma N1a / N1b / N2 / N3a / N3, 11-30) */
+.v4-landing{--v4-stage-grey:color-mix(in srgb,#000 3%,var(--bg-container))}
+.v4-n1 .v4-tpage{position:absolute;left:16px;top:0;width:361px;padding:0 16px 16px;box-sizing:border-box;transform-origin:50% 0;background:var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.05)}
+.v4-tp-author{padding:16px 0 12px}
+.v4-tp-ret{height:110px;clip-path:inset(0 -8px 0 -8px)}   /* clips the opening vertically only, so the end dot at the right edge stays whole */
+.v4-tp-ret .v4-ret-num,.v4-tp-ret .v4-ret-chart,.v4-tp-ret .v4-axis{padding-left:0;padding-right:0}
+.v4-tp-c{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.v4-video{position:relative;width:329px;height:185px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.9);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)}
+.v4-video>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.v4-video>i{position:absolute;inset:0;background:#000;opacity:.2}
+.v4-play{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center}
+.v4-play img{width:32px;height:32px}
+.v4-ncard{position:absolute;left:0;top:0;width:393px;height:0;background:var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,.05);box-sizing:border-box;opacity:0}
+.v4-ov-title{position:absolute;left:16px;top:397px;margin:0;font-size:16px;line-height:26px;font-weight:500;color:var(--n9)}
+.v4-ov-card{position:absolute;left:16px;top:435px;width:361px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;background:var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px}
+.v4-ov-date{font-size:12px;line-height:20px;color:var(--n5)}
+.v4-ov-group{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%}
+.v4-ov-group ul{margin:0;padding:0 0 0 21px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:22px;color:var(--n9)}
+.v4-ostance{display:inline-flex;gap:1px;height:18px}
+.v4-ostance i{display:grid;place-items:center;height:18px;padding:0 4px;border-radius:4px 0 0 4px;background:rgba(73,163,166,.1)}
+.v4-ostance i img{width:10px;height:10px}
+.v4-ostance b{display:flex;align-items:center;height:18px;padding:0 6px 1px;border-radius:0 4px 4px 0;font-size:10px;line-height:16px;font-weight:500;box-sizing:border-box}
+.v4-ostance.is-supports b{background:rgba(42,155,125,.1);color:var(--m3)}
+.v4-ostance.is-challenges b{background:rgba(224,83,87,.1);color:var(--m4)}
+.v4-board-row{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12),0 4px 15px rgba(0,0,0,.05)}
+.v4-landing .v4-board .v4-col{top:112px}
+
+/* Step 3 zoom: the layers scale about the middle of the animation area. */
+.v4-landing .v4-layer{transform-origin:50% 344px}
+
+/* Overview: clips while it grows line by line in step 2. */
+.v4-landing .v4-ov-card{overflow:hidden}

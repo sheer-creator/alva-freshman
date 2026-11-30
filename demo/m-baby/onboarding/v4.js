@@ -109,6 +109,15 @@ function stageSignal(s, avatar) {
 }
 const alvaMark = () => `<span class="v4-stance-alva"><img src="${IMG.alva}" alt="Alva"></span>`;
 
+// In-out with a long, soft stop: speed rises as t² for the first 30%, then falls as (1 − x)³.
+function easeInOutSoft(t) {
+  const A = .3, v = 1 / (A / 3 + (1 - A) / 4);
+  if (t <= 0) return 0; if (t >= 1) return 1;
+  if (t < A) return v * A * (t / A) ** 3 / 3;
+  const x = (t - A) / (1 - A);
+  return v * (A / 3 + (1 - A) * (1 - (1 - x) ** 4) / 4);
+}
+
 function copySwap(holder, title, text, dir = 1) {
   const old = holder.querySelector('.v4-copy-text:not(.is-out)');
   if (old && old.querySelector('h1').textContent === title) return;
@@ -138,11 +147,11 @@ function tween(duration, ease, step, alive = () => true) {
 /* ───────────────────────── Landing · G1–G3 ───────────────────────── */
 // One title + line per segment (G3a / G3b / G3 share the third).
 const LANDING = [
-  { title: 'Write a thesis. Alva tracks it.', text: 'Every day Alva reads news, filings, podcasts, X and more, and tells you what supports or challenges it.' },
-  { title: 'Alva helps you trade the thesis.', text: 'It builds positions from your thesis, suggests rebalances as things change, and tracks the simulated return.' },
-  { title: 'Find thesis that make money.', text: 'The Leaderboard ranks theses by simulated return, so you can find great ideas and the people behind them.' },
+  { title: 'Alva trades your thesis.', text: 'Write what you believe. Alva builds the position, adjusts it as you update, and shows the return.' },
+  { title: 'It reads the market for you.', text: 'News, filings, podcasts and more, summed up as what supports or challenges your idea.' },
+  { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [5000, 7400, 6200];   // autoplay: ~5s a segment (the first carries the list scroll), then the next; after the third, back to the first
+const SEGMENTS = [7100, 7000, 6200];   // autoplay: ~5s a segment (the first carries the list scroll), then the next; after the third, back to the first
 const BOARD = [
   { name: 'Mickie', avatar: IMG.mickie, title: 'Nvidia Could Be Cisco 2000: Great Business, Poor Stock', tickers: [['NVDA', 'down']], ret: '+17.8%' },
   { name: 'harryz', title: 'Semis face near-term multiple compression despite strong demand', tickers: [['SMH', 'down']], ret: '+11.9%' },
@@ -173,12 +182,11 @@ function renderLanding(api) {
   const P = people(api);
   const root = node('section', 'page v4-full v4-landing');
   root.setAttribute('aria-label', 'What Alva does');
-  const signals = api.data.signals.slice(0, 3);
   // Thesis return / Version chart (313 × 40 inside the card's 16 inset): six segments, earlier
   // updates hollow, latest filled, Now dot at the end. retSvg(p) draws the series as it was
   // after p segments of time (0 < p ≤ 6): only the points so far, always spread across the full
   // width and fitted to the full height, the newest one moving in as the Now dot.
-  const RX = [0, 16.98, 31.83, 48.81, 63.93, 80.9, 100], RY = [34.6, 31.2, 31.9, 21.2, 24.2, 15.8, 7.5], RW = 313;
+  const RX = [0, 16.98, 31.83, 48.81, 63.93, 80.9, 100], RY = [34.6, 31.2, 31.9, 21.2, 24.2, 15.8, 7.5], RW = 361;
   const RV = RY.map(y => RY[0] - y), TOP = Math.min(...RY), BOT = Math.max(...RY), SEG = RX.length - 1;
   const retValue = p => { const i = Math.min(SEG - 1, Math.floor(p)), f = p - i; return RV[i] + (RV[i + 1] - RV[i]) * f; };
   function retSvg(p) {
@@ -199,21 +207,23 @@ function renderLanding(api) {
     return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${d}L${RW} 40L0 40Z" fill="url(#v4vc)"/><path class="v4-vchart-line" d="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/>${dots}`;
   }
   const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW} 40" width="${RW}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
-  const sigAvatars = signals.map(s => api.asset(s.avatar));
+  const stance = k => `<span class="v4-ostance is-${k.toLowerCase()}"><i><img src="${IMG.alva}" alt=""></i><b>${k}</b></span>`;
   root.innerHTML = `
     <div class="v4-stage" aria-hidden="true">
-      <div class="v4-layer v4-g2"><div class="v4-col">
-        <article class="v4-stage-card v4-dcard">
-          <div class="v4-dc-author"><div class="v4-id">${P.gavin.avatar}<div class="v4-id-copy"><strong>Gavin Baker</strong><span>Managing Partner &amp; CIO, Atreides</span></div><time>Jul 13</time></div></div>
-          <div class="v4-ret-top"><b class="v4-ret-num">+12.4%</b><div class="v4-ret-chart">${returnLine}</div><div class="v4-axis"><span>24 Sep</span><span>Now</span></div></div>
-          <div class="v4-upd"><div class="v4-rail"><i class="v4-rail-dot"></i><i class="v4-rail-line"></i></div>
-            <div class="v4-upd-c"><div class="v4-time"><span>13 Sep, 08:12</span><span class="v4-latest">Latest</span></div>${chip('GOOGL', 'up')}
-              <p class="v4-body">Cheaper models would increase the return on AI spending and drive more token demand, redistributing margin dollars toward AI infrastructure providers. [1]</p>
-              <div class="v4-chart"><img src="${IMG.chartGoogl}" alt=""></div></div></div>
-        </article>
-        <h2 class="v4-signals-title">Signals</h2>
-        ${signals.map((s, i) => stageSignal(s, sigAvatars[i])).join('')}
-      </div></div>
+      <div class="v4-layer v4-n1">
+        <div class="v4-tpage">
+          <div class="v4-tp-author"><div class="v4-id">${P.gavin.avatar}<div class="v4-id-copy"><strong>Gavin Baker</strong><span>Managing Partner &amp; CIO, Atreides</span></div><time>Jul 13</time></div></div>
+          <div class="v4-tp-ret"><div class="v4-ret-top"><b class="v4-ret-num">+12.4%</b><div class="v4-ret-chart">${returnLine}</div><div class="v4-axis"><span>24 Sep</span><span>Now</span></div></div></div>
+          <div class="v4-tp-c">${chip('GOOGL', 'up')}
+            <p class="v4-body">Cheaper models would increase the return on AI spending and drive more token demand, redistributing margin dollars toward AI infrastructure providers. [1]</p>
+            <div class="v4-video"><img src="${A('assets/v4/poster-imf.jpg')}" alt=""><i></i><span class="v4-play"><img src="${A('assets/v4/icons/play-f.svg')}" alt=""></span></div></div>
+        </div>
+        <h2 class="v4-ov-title">Overview</h2>
+        <div class="v4-ov-card"><span class="v4-ov-date">Updated Nov 18</span>
+          <div class="v4-ov-group">${stance('Supports')}<ul><li>AMD is up 9.4% since publication as rising volume confirms the breakout.</li><li>Management raised its 2027 data-center GPU outlook at the analyst day.</li></ul></div>
+          <div class="v4-ov-group">${stance('Challenges')}<ul><li>Morgan Stanley flags MI450 supply limits through mid-2027.</li><li>The stock now trades at 38x forward earnings, above its 5-year average.</li></ul></div>
+        </div>
+      </div>
       <div class="v4-layer v4-g3a"><div class="v4-col">
         ${[P.sam, P.satya, P.gavin, P.sam, P.satya, P.gavin, P.sam, P.satya, P.gavin, P.sam, P.satya, P.gavin, P.sam, P.gavin].map(x => feedCard({ ...x, cls: 'v4-stage-card is-above' })).join('')}
         ${feedCard({ ...P.sam, cls: 'v4-stage-card is-above' })}
@@ -234,132 +244,193 @@ function renderLanding(api) {
       <div class="v4-prog" role="tablist" aria-label="Steps">${LANDING.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1} of 3" data-seg="${i}"><i><b></b></i></button>`).join('')}</div></div>
     <footer class="v4-land-dock"><button class="setup-next v4-next" type="button">Get started</button></footer>`;
   const stage = root.querySelector('.v4-stage');
-  const g2 = root.querySelector('.v4-g2'), g3a = root.querySelector('.v4-g3a'), board = root.querySelector('.v4-board');
-  const g2col = g2.querySelector('.v4-col'), dcard = g2.querySelector('.v4-dcard'), sigs = [g2.querySelector('.v4-signals-title'), ...g2.querySelectorAll('.v4-ssig')];
+  const n1 = root.querySelector('.v4-n1'), g3a = root.querySelector('.v4-g3a'), board = root.querySelector('.v4-board');
+  const page = n1.querySelector('.v4-tpage'), retWrap = n1.querySelector('.v4-tp-ret');
+  const ovTitle = n1.querySelector('.v4-ov-title'), ovCard = n1.querySelector('.v4-ov-card'), ovItems = [...ovCard.querySelectorAll('.v4-ov-date, .v4-ostance, li')];
+  // Overview bullets: words wrapped so the skeleton can hand over one visual line at a time.
+  ovCard.querySelectorAll('li').forEach(li => { li.innerHTML = li.textContent.trim().split(/\s+/).map(w => `<span class="v4-ow">${esc(w)}</span>`).join(' '); });
+  const skClear = () => { ovCard.getAnimations().forEach(x => x.cancel()); };
+  // The Overview types itself in, one visual line at a time (date, stance chips, every wrapped
+  // line of the bullets), words appearing quickly in order; the card starts small and grows
+  // taller to take each new line just before it is typed.
+  function typeReveal(start, LINE = 330, WORD = 30, GROW = 240) {
+    const cr = ovCard.getBoundingClientRect(), k = cr.width / ovCard.offsetWidth;
+    const lines = [];
+    for (const el of ovCard.querySelectorAll('.v4-ov-date, .v4-ostance, li')) {
+      if (el.tagName !== 'LI') { lines.push({ els: [el] }); continue; }
+      let cur = null;
+      for (const w of el.querySelectorAll('.v4-ow')) {
+        const top = Math.round(w.getBoundingClientRect().top);
+        if (!cur || Math.abs(cur.top - top) > 4) lines.push(cur = { els: [], top, li: cur ? null : el });
+        cur.els.push(w);
+      }
+    }
+    const PAD = 16, H = ovCard.offsetHeight;
+    const bottom = ln => Math.min(H, Math.max(...ln.els.map(e => e.getBoundingClientRect().bottom - cr.top)) / k + PAD);
+    const total = start + lines.length * LINE + GROW;
+    const kf = [{ offset: 0, height: `${bottom(lines[0])}px` }];
+    lines.forEach((ln, i) => {
+      const t0 = start + i * LINE;
+      if (i) {
+        kf.push({ offset: (t0 - GROW) / total, height: `${bottom(lines[i - 1])}px`, easing: SOFT });
+        kf.push({ offset: t0 / total, height: `${bottom(ln)}px` });
+      }
+      if (ln.li) ln.li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: t0, easing: SOFT_OUT, fill: 'backwards' });
+      ln.els.forEach((e, j) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: t0 + j * WORD, easing: 'linear', fill: 'backwards' }));
+    });
+    kf.push({ offset: 1, height: `${H}px` });
+    ovCard.animate(kf, { duration: total, easing: 'linear', fill: 'backwards' });
+    return total;
+  }
   const g3col = g3a.querySelector('.v4-col'), focus = g3a.querySelector('.is-focus');
   const num = root.querySelector('.v4-ret-num');
   const chartAt = p => { root.querySelector('.v4-vchart').innerHTML = retSvg(p); };
-  const restoreChart = () => chartAt(SEG);
   const holder = root.querySelector('.v4-copy-holder'), next = root.querySelector('.v4-next');
   const bars = [...root.querySelectorAll('.v4-prog b')];
   let pageIndex = 0, token = 0, alive = true, timer = 0, copyIndex = 0;
   copySwap(holder, LANDING[0].title, LANDING[0].text);
-  const setY = (col, y) => { col.style.transform = `translateY(${y}px)`; };
   const listAt = y => { g3col.style.transform = `translateY(${y}px) scale(${LIST_SCALE})`; };
-  const listRest = () => CARD_TOP - focus.offsetTop * LIST_SCALE;          // the focus card sits at y 131
-  const sigY = () => SIGNALS_Y - CARD_TOP - sigs[0].offsetTop;            // detail scrolled down: Signals title at y 195
+  const listRest = () => CARD_TOP - focus.offsetTop * LIST_SCALE;
   const valid = t => alive && t === token;
   const running = () => stage.getAnimations({ subtree: true });
-  const show1 = layer => [g2, g3a, board].forEach(l => { l.hidden = l !== layer; l.style.opacity = ''; l.style.filter = ''; l.style.transform = ''; });
+  const show1 = layer => [n1, g3a, board].forEach(l => { l.hidden = l !== layer; l.style.opacity = ''; l.style.filter = ''; l.style.transform = ''; });
+  // The thesis is a card (x 16, w 361, 16 inside) on the grey stage. place(top, ret, s): card top,
+  // how far its return block has opened (0…1) and its scale (from its top centre). The Overview
+  // title and card follow 24 / 12 under the card's scaled foot.
+  const RET_H = 110, AREA = [104, 584], LIST_S = 1, OV_FOOT = 520;
+  let cardTop = 0, cardScale = 1;
+  const place = (top, ret = 1, sc = 1) => {
+    cardTop = top; cardScale = sc;
+    retWrap.style.height = `${RET_H * ret}px`;
+    page.style.transform = `translateY(${top}px) scale(${sc})`;
+    const titleY = top + page.offsetHeight * sc + 24;
+    ovTitle.style.top = `${titleY}px`; ovCard.style.top = `${titleY + 38}px`;
+  };
+  // Centred in the animation area, but never above y 112 (8 under the logo): a card taller than
+  // the area runs into the stage foot fade instead.
+  const centred = ret => { place(0, ret); return Math.max(AREA[0] + 8, Math.round((AREA[0] + AREA[1]) / 2 - page.offsetHeight / 2)); };
+  const ovVisible = on => [ovTitle, ovCard].forEach(e => { e.style.opacity = on ? '' : '0'; e.style.transform = ''; });
+  // Stage 2 end: shrunk, scrolled so the whole Overview card sits above the stage foot (y 520).
+  const n2Top = () => OV_FOOT - ovCard.offsetHeight - 38 - 24 - page.offsetHeight * LIST_S;
+  const stageBlur = stage.querySelector('.v4-stage-blur');
+  // White stage for the thesis page (N1 / N2), the grey one for the Leaderboard (N3); the top
+  // blur band only shows on grey.
+  const stageGrey = k => {
+    stage.style.background = k >= 1 ? '' : `color-mix(in srgb, var(--v4-stage-grey) ${(k * 100).toFixed(1)}%, var(--bg-container))`;
+    stageBlur.style.opacity = k >= 1 ? '' : String(k);
+  };
 
   // End state of each segment, without motion: what an interrupted or skipped segment snaps to.
   function settle(index) {
+    skClear();
     running().forEach(a => a.cancel());
-    sigs.forEach(s => { s.style.opacity = ''; });
-    num.textContent = '+12.4%';
-    restoreChart();
-    if (index === 0) { show1(g3a); listAt(listRest()); }
-    else if (index === 1) { show1(g2); setY(g2col, sigY()); }
-    else show1(board);
+    board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
+    num.textContent = '+12.4%'; chartAt(SEG);
+    if (index === 0) { show1(n1); ovVisible(false); place(centred(1), 1); stageGrey(1); }
+    else if (index === 1) { show1(n1); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
+    else { show1(board); stageGrey(1); }
   }
 
-  // 1 · The thesis list scrolls by slowly.
+  // 1 · The thesis card comes in, centred (N1a); then the return opens under the author row,
+  //     the card staying centred, and grows point by point while the number follows (N1b).
   async function playP1(t) {
-    show1(g3a);
-    const to = listRest();
-    const above = [...g3a.querySelectorAll('.is-above')].slice(-2)[0];
-    const from = CARD_TOP - above.offsetTop * LIST_SCALE;               // starts two cards above the focus card
-    listAt(from);
-    if (api.reduced()) return listAt(to);
-    await tween(4200, easeInOut, k => listAt(from + (to - from) * k), () => valid(t));
-  }
-
-  // 2 · One card opens into its thesis page: the return is the moment (count-up, line draws),
-  // then the page moves down to the signals Alva found for it.
-  async function playP2(t) {
-    if (api.reduced()) return settle(1);
-    g2.hidden = false; setY(g2col, 0);
-    sigs.forEach(s => { s.style.opacity = '0'; });
-    num.textContent = '+0.0%'; chartAt(0);               // the return starts from its first moments
-    // The list card opens into the thesis page in one motion (the reverse of stage 3's fold):
-    // .88 → 1 from the card's own top, the card's content cross-fading into the page, while
-    // the neighbours move away above and below. Same soft in-out as the stage 1 list scroll.
-    const OPEN = { duration: 900, easing: SOFT };
-    g2.style.transformOrigin = `50% ${CARD_TOP}px`;
-    g2.animate([{ opacity: 0, transform: `scale(${LIST_SCALE})` }, { opacity: 0, offset: .15 }, { opacity: 1, offset: .7 }, { opacity: 1, transform: 'none' }], { ...OPEN, fill: 'backwards' });
-    focus.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, offset: .15 }, { opacity: 0, offset: .7 }, { opacity: 0, transform: `scale(${1 / LIST_SCALE})` }], { ...OPEN, fill: 'forwards' });
-    g3a.querySelectorAll('.is-above').forEach(c => c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-64px)' }], { ...OPEN, fill: 'forwards' }));
-    g3a.querySelectorAll('.is-below').forEach(c => c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(160px)' }], { ...OPEN, fill: 'forwards' }));
-    await sleep(OPEN.duration); if (!valid(t)) return;
-    g2.style.transformOrigin = '';
-    g3a.hidden = true; g3a.getAnimations({ subtree: true }).forEach(a => a.cancel());
-    // The return over time: points arrive one after another, the series always spread across the
-    // width and fitted to the height; the number follows the newest point (no scaling of it).
+    show1(n1); ovVisible(false); stageGrey(1);
+    num.textContent = '+0.0%'; chartAt(0);
+    const y0 = centred(0), y1 = centred(1); place(y0, 0);
+    if (api.reduced()) return settle(0);
+    // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
+    // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
+    const S0 = .78, D0 = 120, DY = 420, PERSP = 'perspective(900px)';
+    page.animate([
+      { opacity: 0, filter: 'blur(6px)', transformOrigin: '50% 50%', transform: `translateY(${y0 + DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
+      { opacity: 1, offset: .35 },
+      { opacity: 1, filter: 'blur(0px)', transformOrigin: '50% 50%', transform: `translateY(${y0}px) ${PERSP} rotateX(0deg) scale(1)` }
+    ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
+    await sleep(1900); if (!valid(t)) return;   // card lands at ~1.5s; a short beat, then the return
+    // The return pops open: quick, overshooting a little and springing back.
+    const SPRING = 'linear(0, .25 9%, .62 20%, .93 33%, 1.07 44%, 1.1 52%, 1.06 62%, 1.01 74%, .995 86%, 1)';
+    const spring = k => { const c1 = 2.2, c3 = c1 + 1, x = k - 1; return 1 + c3 * x ** 3 + c1 * x ** 2; };   // back-out
+    retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
+    retWrap.firstElementChild.animate([{ transform: 'translateY(16px)' }, { transform: 'none' }], { duration: 560, easing: SPRING, fill: 'backwards' });
+    const open = tween(480, k => spring(k), k => place(y0 + (y1 - y0) * k, Math.max(0, k)), () => valid(t));
+    await sleep(180); if (!valid(t)) return;
     const FINAL = 12.4, toPct = v => v / RV[SEG] * FINAL;
     await tween(2200, easeInOut, k => {
-      const p = SEG * k;
-      chartAt(p);
+      const p = SEG * k; chartAt(p);
       const v = toPct(retValue(Math.max(.0001, p)));
       num.textContent = `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
     }, () => valid(t));
-    if (!valid(t)) { chartAt(SEG); return; }
-    num.textContent = '+12.4%';
-    await sleep(800); if (!valid(t)) return;
-    const to = sigY();
-    const scroll = tween(1400, easeInOut, k => setY(g2col, to * k), () => valid(t));
-    sigs.forEach((s, i) => {
-      s.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 420 + i * 90, easing: SOFT_OUT, fill: 'backwards' });
-      s.style.opacity = '';
-    });
-    await scroll;
+    await open;
+    if (!valid(t)) return;
+    num.textContent = '+12.4%'; chartAt(SEG);
   }
 
-  // 3 · Fold back into the list, rest, then run up into the Leaderboard.
+  // 2 · The card (already a card) scrolls up; the Overview title and card follow it with a
+  //     time lag each, and the Overview's lines fill in as it arrives — the whole card in view.
+  async function playP2(t) {
+    if (api.reduced()) return settle(1);
+    show1(n1); stageGrey(1);
+    const y1 = centred(1); place(y1, 1); ovVisible(true);
+    const t0 = parseFloat(ovTitle.style.top), c0 = parseFloat(ovCard.style.top);
+    const y2 = n2Top(), D = y2 - y1;
+    const MOVE = 1500, LAG = [0, 120, 240];               // card, title, Overview card
+    typeReveal(600);                                     // the Overview types itself in, line by line, growing as it goes
+    const at = (ms, lag) => easeInOutSoft(Math.min(1, Math.max(0, (ms - lag) / MOVE)));
+    await tween(MOVE + LAG[2], u => u, u => {
+      const ms = u * (MOVE + LAG[2]);
+      page.style.transform = `translateY(${y1 + D * at(ms, LAG[0])}px) scale(1)`;
+      ovTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
+      ovCard.style.top = `${c0 + D * at(ms, LAG[2])}px`;
+    }, () => valid(t));
+    if (!valid(t)) return;
+    place(y2, 1);
+  }
+
+  // 3 · One fast run with blur: the card + Overview give way to the thesis list and then the
+  //     Leaderboard, all at the same speed; the stage turns grey; ranks count down to #1.
   async function playP3(t) {
     if (api.reduced()) return settle(2);
-    // a · One motion: the page moves back up while it shrinks into its list card (1 → .88),
-    //     its content cross-fading into the card; the neighbours close back in.
-    g3a.hidden = false;
-    const restY = listRest(), from = sigY();
-    listAt(restY);
-    const FOLD = { duration: 900, easing: SOFT };
-    g2.style.transformOrigin = `50% ${CARD_TOP}px`;
-    const scrollBack = tween(FOLD.duration, easeInOut, k => setY(g2col, from * (1 - k)), () => valid(t));
-    g2.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .85 }, { opacity: 0, transform: `scale(${LIST_SCALE})` }], { ...FOLD, fill: 'forwards' });
-    focus.animate([{ opacity: 0, transform: `scale(${1 / LIST_SCALE})` }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .85 }, { opacity: 1, transform: 'none' }], { ...FOLD, fill: 'backwards' });
-    g3a.querySelectorAll('.is-above').forEach(c => c.animate([{ opacity: 0, transform: 'translateY(-64px)' }, { opacity: 0, offset: .2 }, { opacity: 1, transform: 'none' }], { ...FOLD, fill: 'backwards' }));
-    g3a.querySelectorAll('.is-below').forEach(c => c.animate([{ opacity: 0, transform: 'translateY(160px)' }, { opacity: 0, offset: .2 }, { opacity: 1, transform: 'none' }], { ...FOLD, fill: 'backwards' }));
-    await scrollBack; if (!valid(t)) return;
-    g2.hidden = true; g2.style.transformOrigin = '';
-    // b · A beat on the list.
-    await sleep(500); if (!valid(t)) return;
-    // c · One scroll for both lists: it eases into speed and blurs, runs fast, and while it runs
-    //     the list cross-fades into the Leaderboard travelling at exactly the same speed (so
-    //     nothing jumps); ranks pass from large to small, the blur clears, and it eases to a
-    //     stop on #1 and the title — the same soft stop as the stage 1 scroll.
-    board.hidden = false;
-    const RUN = 2400, TRAVEL = 4400;                    // ms; px both lists travel (scrolling up the page)
-    const A = .22, B = .5;                              // speed-up ends / slow-down starts
-    const vmax = 1 / (A / 3 + (B - A) + (1 - B) / 3);
+    settle(1); stageGrey(1);
+    g3a.hidden = false; board.hidden = false;
+    const restY = listRest();
+    const RUN = 2800, TRAVEL = 3800;
+    const boardCol = board.querySelector('.v4-col');
+    const A = .2, B = .38;                              // speed-up ends / a long, soft slow-down starts
+    const vmax = 1 / (A / 3 + (B - A) + (1 - B) / 4);
     const travel = u => {
       if (u < A) { const x = u / A; return vmax * A * x ** 3 / 3; }
       if (u < B) return vmax * (A / 3 + (u - A));
-      const x = (u - B) / (1 - B);
-      return vmax * (A / 3 + (B - A) + (1 - B) * (1 - (1 - x) ** 3) / 3);
+      const x = (u - B) / (1 - B);                      // speed ∝ (1 − x)³: eases all the way to rest
+      return vmax * (A / 3 + (B - A) + (1 - B) * (1 - (1 - x) ** 4) / 4);
     };
     const ramp = (u, a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
     const smooth = x => x * x * (3 - 2 * x);
-    await tween(RUN, u => u, u => {
-      const d = TRAVEL * travel(u);
-      listAt(restY + d);
-      board.style.transform = `translateY(${d - TRAVEL}px)`;
-      const blur = 8 * smooth(Math.min(ramp(u, .04, .3), 1 - ramp(u, .48, .74)));
-      const mix = smooth(ramp(u, .34, .47));             // cross-fade at full speed, inside the blur
-      g3a.style.filter = board.style.filter = `blur(${blur.toFixed(2)}px)`;
-      g3a.style.opacity = String(1 - mix); board.style.opacity = String(mix);
+    const listStart = restY - 900;                      // the list sits above the card, so the page scrolls up into it
+    // The Leaderboard does not stop in one piece: rank 3 lands first, then 2, then 1, then the title.
+    const lead = [...boardCol.querySelectorAll('.v4-board-row')].slice(0, 3).reverse(), head = boardCol.querySelector('.v4-board-head');
+    const lagged = [...lead.map((el, i) => [el, i * .035]), [head, .14]];
+    const LAGMAX = .14, ZMIN = .8;
+    const tr = u => travel(Math.min(1, Math.max(0, u)));
+    await tween(RUN * (1 + LAGMAX), u => u, w => {
+      const u = w * (1 + LAGMAX);
+      const d = TRAVEL * tr(u);
+      lagged.forEach(([el, lag]) => { el.style.transform = `translateY(${(TRAVEL * (tr(u - lag) - tr(u))).toFixed(1)}px)`; });
+      // The whole stage pulls back (shrinks) into the fast run and comes forward again as it slows.
+      const z = 1 - (1 - ZMIN) * smooth(Math.min(ramp(u, 0, .2), 1 - ramp(u, .38, .72)));
+      n1.style.transform = `scale(${z.toFixed(4)}) translateY(${d}px)`;
+      g3a.style.transform = `scale(${z.toFixed(4)})`;
+      listAt(listStart + d);
+      board.style.transform = `scale(${z.toFixed(4)}) translateY(${d - TRAVEL}px)`;
+      const blur = 8 * smooth(Math.min(ramp(u, .02, .16), 1 - ramp(u, .36, .54)));   // a shorter blurred run
+      const a = smooth(ramp(u, .13, .21)), b = smooth(ramp(u, .29, .37));
+      n1.style.filter = g3a.style.filter = board.style.filter = `blur(${blur.toFixed(2)}px)`;
+      n1.style.opacity = String(1 - a);
+      g3a.style.opacity = String(a * (1 - b));
+      board.style.opacity = String(b);
     }, () => valid(t));
     if (!valid(t)) return;
-    show1(board);
+    lagged.forEach(([el]) => { el.style.transform = ''; });
+    show1(board); stageGrey(1);
   }
 
   // Progress: played + current segment main/m1, the rest m1 16%. The current one fills left → right over the segment.
@@ -373,6 +444,7 @@ function renderLanding(api) {
   // Autoplay. Jumping (swipe, tap a line) starts the target segment's motion from its beginning.
   async function show(index) {
     const t = ++token;
+    page.style.opacity = '';
     clearTimeout(timer);
     const looped = index === 0 && pageIndex === LANDING.length - 1;
     settle(index === 0 ? 0 : index - 1);
@@ -400,15 +472,16 @@ function renderLanding(api) {
     show(dx < 0 ? (pageIndex + 1) % LANDING.length : Math.max(0, pageIndex - 1));
   });
   root.addEventListener('pointercancel', () => { down = null; });
-  // The opening list scroll waits for the start-up splash to begin its reveal, so it is seen from the top.
+  // The opening waits for the start-up splash to finish.
   root.start = () => {
-    const splash = () => { const el = document.getElementById('startupSplash'); return el && !el.classList.contains('is-revealing') ? el : null; };
+    // Wait until the splash has fully gone, so the card's far-to-near entrance is seen whole.
+    const splash = () => document.getElementById('startupSplash');
     if (!splash()) { show(0); return; }
     const wait = setInterval(() => { if (!alive) clearInterval(wait); else if (!splash()) { clearInterval(wait); show(0); } }, 50);
   };
   root.cleanup = () => { alive = false; token++; clearTimeout(timer); };
-  // Before start: the thesis list at the top, where the opening scroll begins.
-  show1(g3a); listAt(CARD_TOP);
+  // Before start: the thesis page waits, hidden, for the opening.
+  show1(n1); ovVisible(false); page.style.opacity = '0';   // revealed by the first show()
   if (api.reduced()) queueMicrotask(() => settle(0));
   return root;
 }
