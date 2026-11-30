@@ -36,10 +36,10 @@
   const PROTOTYPES = [
     {
       title: 'Onboarding v4 · Create your first thesis',
-      subtitle: 'Landing teaching in three pages, invite code, write your first thesis with Alva, profile, portfolio, then For You with your thesis pinned and a six-step guide on the Thesis page.',
-      edited: '2026-11-27',
+      subtitle: 'Landing motion in three segments: Alva trades your thesis (the return grows), it reads the market (Overview), then the Leaderboard. Landing only for now.',
+      edited: '2026-11-30',
       slug: 'thesis-onboarding-v4',
-      href: 'onboarding/index.html?intro=v4&v=5',
+      href: 'onboarding/index.html?intro=v4&v=6',
       resetOnRestart: true,
       meta: 'Mobile · Draft · 9 steps + 6-step guide',
       figma: {
