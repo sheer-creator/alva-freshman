@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <base href="/demo/m-baby/onboarding/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="demo-summary" content="PC 端 Onboarding v4（Figma Thesis-MVP · Onboarding v4 · PC，PV1–PV23）：Landing → 登录弹窗（左侧四步教学动画，和移动端共用）→ 邀请码 / 申请 → 创建第一个 thesis → Alva 对话 → 资料 → 关注 → 通知 → Portfolio → You’re all set（绿色从外往里收）→ For You 置顶新 thesis + 6 步引导。列宽按 PC 规则（侧栏 240 · 中间栏 732 · Alva 540→400，最宽 2000）。右下角 Demo steps 可直达任一步。">
+  <meta name="demo-switcher" content="off">
+  <title>Alva · PC Onboarding v4</title>
+  <link rel="preload" href="../assets/fonts/Delight-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/fonts/Delight-Medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../mvp.css">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="setup.css?v=8">
+  <link rel="stylesheet" href="v4.css?v=37">
+  <link rel="stylesheet" href="pc-v4.css?v=2">
+</head>
+<body class="pcv-body">
+  <div id="screen" class="pcv-screen">
+    <div id="bg" class="pcv-bg"></div>
+    <div id="home" class="pcv-home" hidden></div>
+    <div id="scrim" class="pcv-scrim"></div>
+    <div id="modal" class="pcv-modal" role="dialog" aria-modal="true"></div>
+    <div id="overlays" class="pcv-overlays"></div>
+    <div id="toast" class="pcv-toast" role="status"></div>
+  </div>
+  <div id="demo" class="pcv-demo"></div>
+  <script type="module" src="pc-v4.js?v=2"></script>
+</body>
+</html>

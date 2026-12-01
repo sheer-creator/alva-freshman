@@ -1375,3 +1375,7 @@ export function renderV4Page(name, api) {
   if (!render) throw new Error(`Unknown v4 page: ${name}`);
   return render(api);
 }
+
+
+// PC onboarding v4 demo (pc-v4.html) reuses the mobile helpers and content.
+export { feedCard, people, chip, ic, ICON, IMG, LOGO, mini, avatarImg, meAvatar, alvaMark, copySwap, tween, easeInOutSoft, EASE, EASE_IO, SOFT, SOFT_OUT, SOFT_IN, DRAFTS, OPTIONS_START, DEMO_IDEA, GUIDE, DETAIL_SIGNALS, PILLS, FOLLOW, FOLLOW_REASONS, LAND_SIGNALS };
