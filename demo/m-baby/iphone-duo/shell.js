@@ -98,7 +98,11 @@
   const part = sel => chrome.querySelector(sel);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  let state = (() => { let v = null; try { v = localStorage.getItem(STATE_KEY); } catch (e) {} return byId.has(v) ? v : (poseOfLayout(v) || poseKey('outer', 0)); })();
+  /* 11-30: the outer display only supports its default portrait for now — turning the phone (in bed, say) would keep
+     reshuffling the page, which feels unstable and costs a lot to build. Any outer pose falls back to outer@0. */
+  const OUTER_LOCK = 'The outer display stays in its default portrait for now: re-laying out the page on every turn of the phone (lying down, rolling over) feels unstable, and isn\u2019t worth the build cost without a real need.';
+  const lockOuter = id => (id && id.startsWith('outer@') ? 'outer@0' : id);
+  let state = (() => { let v = null; try { v = localStorage.getItem(STATE_KEY); } catch (e) {} v = byId.has(v) ? v : (poseOfLayout(v) || poseKey('outer', 0)); return v.startsWith('outer@') ? 'outer@0' : v; })();
   let theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
   let target = null, running = false, epoch = 0;
   let current = null;   // page slug
@@ -392,10 +396,12 @@
         const on = k === p.type;
         b.setAttribute('aria-selected', String(on));
         b.tabIndex = on ? 0 : -1;
-        const s = byId.get(poseKey(k, p.rot));
+        const s = byId.get(lockOuter(poseKey(k, p.rot)));
         b.lastChild.textContent = `${s.w} × ${s.h}`;
       });
-      rot.title = `Rotate 90° · now ${p.rot}° · R`;
+      const locked = p.type === 'outer';
+      rot.disabled = locked; rot.classList.toggle('is-locked', locked);
+      rot.title = locked ? OUTER_LOCK : `Rotate 90° · now ${p.rot}° · R`;
       deviceLabel.textContent = `iPhone Duo · ${p.w} × ${p.h}`;
     },
   };
@@ -437,6 +443,7 @@
      stepping through intermediate states. A new choice mid-move cancels the
      running one and starts from the state already applied. */
   function go(id) {
+    id = lockOuter(id);
     if (!byId.has(id)) return;
     target = id;
     menu.select(id);

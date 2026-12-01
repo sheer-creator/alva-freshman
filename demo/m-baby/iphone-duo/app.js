@@ -189,7 +189,7 @@
 
   function detailView(v, ctx) {
     const t = D.theses[v.id], p = D.people[t.author];
-    const back = ctx.back ? `<button class="back-app" data-act="${ctx.backAct || 'back'}" aria-label="Back">${I('arrow-left-l1')}</button>` : '';
+    const back = ctx.back ? backBtn(ctx.backAct || 'back') : '';
     const head = `<header class="author-bar ${ctx.back ? 'with-back' : ''}">${back}<div class="who" data-act="profile" data-id="${t.author}">${avatar(t.author, 32)}<div class="who-t"><b class="ell">${esc(p.name)}</b><span class="ell">${esc(p.role || p.handle || '')}</span></div></div>${t.author === 'me' ? '' : followBtn(t.author)}</header>`;
     const ret = t.ret ? `<div class="ret-top"><div class="v">${t.ret}</div><div class="ret-chart">${retChart(t, Math.max(120, ctx.w - 36))}</div><div class="ret-axis"><span>${t.since}</span><span>Now</span></div></div>` : '';
     const dtks = (t.detailTickers || t.tickers).map(([s, d]) => tk(s, d)).join('');
@@ -284,7 +284,7 @@
     const U = D.updates, W = ctx.w, flush = ctx.flushPlot;
     const th = D.theses[v.id] || D.theses.gavin, [uS, uD] = th.tickers[0] || ['GOOGL', 'up'], uChart = D.chart[uS];
     const head = ctx.back
-      ? `<header class="au-bar with-back"><button class="back-app" data-act="back" aria-label="Back">${I('arrow-left-l1')}</button><p class="t-r16 ell">All updates</p></header>`
+      ? `<header class="au-bar with-back">${backBtn('back')}<p class="t-r16 ell">All updates</p></header>`
       : `<header class="au-bar"><p class="t-r16 ell">All updates</p></header>`;
     const plotW = flush ? W - 20 : W - 36;
     const ret = `<div class="au-ret"><div class="au-ret-h"><span class="c-n5">${U.range}</span><span class="c-m3">${U.ret}</span></div>
@@ -344,7 +344,7 @@
   }
   function profileView(v, ctx) {
     const pid = v.id;
-    const head = `<header class="prof-bar"><div class="left">${ctx.back ? `<button class="back-app" data-act="back" aria-label="Back">${I('arrow-left-l1')}</button>` : ''}</div><div class="grow"></div><div class="right">${followBtn(pid)}<button class="icon-btn" data-act="toast" data-id="Share sheet">${I('share-l')}</button></div></header>`;
+    const head = `<header class="prof-bar"><div class="left">${ctx.back ? `${backBtn('back')}` : ''}</div><div class="grow"></div><div class="right">${followBtn(pid)}<button class="icon-btn" data-act="toast" data-id="Share sheet">${I('share-l')}</button></div></header>`;
     const ids = D.profileTheses[pid] || [];
     const body = profileHead(pid) + `<div class="u-tabs"><button class="on">Active</button><button data-act="toast" data-id="Archived">Archived</button></div>`
       + (ids.length ? ids.map(id => card(id, { pos: ctx.pos, selected: ctx.selected })).join('') : '<p class="empty-res">No public theses yet.</p>') + '<div style="height:64px"></div>';
@@ -375,7 +375,7 @@
   ];
   function setHead(title, ctx) {
     return ctx.back
-      ? `<header class="set-bar with-back"><button class="back-app" data-act="back" aria-label="Back">${I('arrow-left-l1')}</button><p class="t-r16 ell">${title}</p></header>`
+      ? `<header class="set-bar with-back">${backBtn('back')}<p class="t-r16 ell">${title}</p></header>`
       : `<header class="set-bar"><p class="t-r16 ell">${title}</p></header>`;
   }
   function settingsView(v, ctx) {
@@ -551,6 +551,8 @@
     ] };
   }
 
+  /* 11-30: every back on the inner display is the Liquid Glass button (48, chevron), the same one as in the rail */
+  const backBtn = act => `<button class="back-app glass-rail" data-act="${act}" aria-label="Back"><img src="assets/icons/chevron-back48.svg" width="48" height="48" alt=""></button>`;
   function paneHTML(pn, P, depth) {
     const L = P.L, padR = L.corner ? '140px' : null;
     const selected = pn.sel || (pn.pos === 'left' && P.panes[1] ? P.panes[1].view.id : null);
@@ -562,7 +564,13 @@
     const lastCol = pn === P.panes[P.panes.length - 1];
     const edge = ((pn.pos === 'left' && P.panes.length > 1 && L.mode !== 'book' && pn.view.v !== 'chats' /* the Alva tab draws its own full-height divider */) || (L.rail && !L.rail.left && lastCol && pn.view.v !== 'chat' && pn.x + pn.w === L.rail.x)) ? 'edge-r'
       : (L.rail && L.rail.left && pn.x === P.OX && pn.view.v !== 'chat') ? 'edge-l' : '';
-    const vars = `${padR && (L.mode === 'book-v' ? pn.pos === 'left' : pn.pos !== 'left') ? `--pad-r:${padR};` : ''}${L.tabbar && depth === 1 ? '--box-b:100px;' : ''}${L.mode === 'book-v' && L.tabbar && depth === 1 && pn.pos === 'right' ? '--bar-b:100px;' : ''}`;
+    /* 11-30: on the inner display, wherever a column meets the screen's edge the margin is 24 — the same as the corner
+       glass button's distance from the top (concentric with the screen corner) — so the content lines up under it.
+       Against a divider, the fold or the rail the column keeps 20 / 16. The outer display keeps 20 / 16. */
+    const innerD = !stateId().startsWith('outer');
+    const edgeL = innerD && !(L.rail && L.rail.left) && pn.x === 0;   // the column starts at the screen's left edge
+    const edgeR = innerD && !(L.rail && !L.rail.left) && pn === P.panes[P.panes.length - 1] && L.mode !== 'book';   // … ends at its right edge
+    const vars = `--back-x:${edgeL ? 24 : 20}px;--pl:${edgeL ? 24 : 20}px;${edgeR ? '--pr:24px;--pcr:24px;' : ''}${padR && (L.mode === 'book-v' ? pn.pos === 'left' : pn.pos !== 'left') ? `--pad-r:${padR};` : ''}${L.tabbar && depth === 1 ? '--box-b:100px;' : ''}${L.mode === 'book-v' && L.tabbar && depth === 1 && pn.pos === 'right' ? '--bar-b:100px;' : ''}`;
     const under = P.alvaRoot && !P.push && (pn.view.v === 'chats' || pn.view.v === 'chat' || pn.view.v === 'empty');   // below the window's Alva bar
     const style = `left:${pn.x}px;width:${pn.w}px;${pn.h != null ? `top:${pn.y}px;bottom:auto;height:${pn.h}px;` : ''}${under ? 'top:84px;' : ''}${vars}`;
     const cls = `pane ${edge}${pn.narrow && pn.w > 600 ? ' narrow' : ''}`;
@@ -595,7 +603,7 @@
       /* The drawer is modal: the scrim covers the page and the rail; where the rail is on the right the
          drawer runs on over it to the screen edge, so only the chat and its Close are left to use. */
       const ext = L.rail && !L.rail.left ? innerWidth - (P.OX + P.CW) : 0;
-      html += `<div class="scrim" data-act="closeChat"></div><section class="pane sheet${ext ? ' has-ext' : ''}" style="left:${P.OX + P.CW - SW}px;width:${SW + ext}px;top:0;--box-b:24px;--ext:${ext}px;${L.corner ? '--pad-r:140px;' : ''}${lastKeys.sheet ? 'animation:none;' : ''}">${out.chat}</section>`;
+      html += `<div class="scrim" data-act="closeChat"></div><section class="pane sheet${ext ? ' has-ext' : ''}" style="left:${P.OX + P.CW - SW}px;width:${SW + ext}px;top:0;--box-b:24px;--ext:${ext}px;${!stateId().startsWith('outer') && !(L.rail && !L.rail.left) ? '--pcr:24px;' : ''}${L.corner ? '--pad-r:140px;' : ''}${lastKeys.sheet ? 'animation:none;' : ''}">${out.chat}</section>`;
       keys.sheet = keyOf(P.sheet.view);
     }
     if (L.rail) html += rail(P);
@@ -618,7 +626,7 @@
       /* 11-26: list | chat — the divider runs the full height, through the window bar */
       const lp = P.panes.find(q => q.view.v === 'chats');
       const div = lp && L.mode !== 'book' ? `<i class="alva-div" style="left:${P.OX + lp.x + lp.w}px"></i>` : '';
-      html += `<header class="alva-bar${L.corner ? ' corner' : ''}" style="left:${P.OX}px;width:${P.CW}px"><button class="side glass-rail${open ? ' on' : ''}" data-act="chatList" aria-label="${open ? 'Hide chats' : 'Show chats'}" aria-pressed="${open}">${I('menu-l')}</button><div class="capsule glass-rail"><img src="assets/icons/logo-portrait.svg" alt="">Alva</div></header>` + div + veil;
+      html += `<header class="alva-bar${L.corner ? ' corner' : ''}" style="left:${P.OX}px;width:${P.CW}px;--back-x:${P.OX || stateId().startsWith('outer') ? 20 : 24}px"><button class="side glass-rail${open ? ' on' : ''}" data-act="chatList" aria-label="${open ? 'Hide chats' : 'Show chats'}" aria-pressed="${open}">${I('menu-l')}</button><div class="capsule glass-rail"><img src="assets/icons/logo-portrait.svg" alt="">Alva</div></header>` + div + veil;
     }
     if (S.pop) html += popover(P);
     if (S.toast) html += `<div class="toast" style="left:${P.OX + P.CW / 2}px">${esc(S.toast)}</div>`;

@@ -1069,6 +1069,7 @@ html[data-capture] .duo-flap { display: none !important; }
 /* rotate: the one filled control in the row, first; the icon itself turns a quarter on each press */
 .st-rotate { display: flex; align-items: center; justify-content: center; flex: none; width: 56px; border: 0; background: var(--action-fill); color: var(--action-ink); transition: background 0.15s ease; }
 .st-rotate:hover { background: var(--action-hover); }
+.st-rotate.is-locked, .st-rotate:disabled { opacity: .35; cursor: not-allowed; background: var(--action-fill); }   /* 11-30: the outer display keeps its default portrait */
 .st-rotate:focus-visible { outline: 2px solid var(--m1); outline-offset: -2px; }
 .st-rotate svg { width: 22px; height: 22px; }
 .st-rotate + .st-tab { border-left: 0; }
