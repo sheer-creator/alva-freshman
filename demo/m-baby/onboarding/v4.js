@@ -163,11 +163,11 @@ const LANDING = [
 const SEGMENTS = [4700, 5200, 5100, 4800];   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
 // Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
 // step 3 sums the same four up as the Overview.
-const LAND_SIGNALS = [
-  { av: 'AMD', name: 'Market data', role: 'Price & volume', time: 'Nov 14, 16:00', quote: 'AMD closed above its July pullback high on volume 1.6× its 50-day average.', link: 'nasdaq.com', stance: 'Supports', analysis: 'Heavier volume on the breakout suggests more buyers are joining the advance.' },
-  { av: 'AMD', name: 'AMD Financial Analyst Day', role: 'Company event', time: 'Nov 11, 13:30', quote: 'AMD raised its 2027 data-center GPU revenue outlook at its analyst day.', link: 'ir.amd.com', stance: 'Supports', analysis: 'A higher outlook from management backs the demand case behind your idea.' },
-  { av: 'MS', name: 'Analyst note', role: 'Semiconductor research', time: 'Nov 17, 08:15', quote: 'A Morgan Stanley note flags MI450 supply limits through mid-2027.', link: 'x.com', stance: 'Challenges', analysis: 'Tight supply could cap how fast the GPU ramp shows up in revenue.' },
-  { av: 'PE', name: 'Valuation', role: 'Earnings multiples', time: 'Nov 18, 09:00', quote: 'AMD trades at 38× forward earnings, above its 5-year average of 31×.', link: 'nasdaq.com', stance: 'Challenges', analysis: 'A rich multiple leaves less room for error if the ramp slips.' },
+const LAND_SIGNALS = [   // 12-01: every signal carries real media (photos, a video still), two shown and "+N" for the rest
+  { av: 'AMD', name: 'Market data', role: 'Price & volume', time: 'Nov 14, 16:00', quote: 'AMD closed above its July pullback high on volume 1.6× its 50-day average.', link: 'nasdaq.com', stance: 'Supports', analysis: 'More buyers are joining the move.', media: [{ src: 'assets/v4/signal/sig-desk.jpg' }, { src: 'assets/v4/signal/sig-power.jpg' }], more: 2 },
+  { av: 'MS', name: 'Analyst note', role: 'Semiconductor research', time: 'Nov 17, 08:15', quote: 'A Morgan Stanley note flags MI450 supply limits through mid-2027.', link: 'x.com', stance: 'Challenges', analysis: 'Tight supply could slow the ramp.', media: [{ src: 'assets/v4/signal/sig-wafer.jpg' }, { src: 'assets/v4/signal/sig-hbm.jpg' }], more: 1 },
+  { av: 'AMD', name: 'AMD Financial Analyst Day', role: 'Company event', time: 'Nov 11, 13:30', quote: 'AMD raised its 2027 data-center GPU revenue outlook at its analyst day.', link: 'ir.amd.com', stance: 'Supports', analysis: 'Guidance backs your idea.', media: [{ src: 'assets/v4/signal/sig-keynote.jpg', video: '2:14' }, { src: 'assets/v4/signal/sig-package.jpg' }], more: 3 },
+  { av: 'PE', name: 'Valuation', role: 'Earnings multiples', time: 'Nov 18, 09:00', quote: 'AMD trades at 38× forward earnings, above its 5-year average of 31×.', link: 'nasdaq.com', stance: 'Challenges', analysis: 'Little room for error at 38×.', media: [{ src: 'assets/v4/signal/sig-coins.jpg' }, { src: 'assets/v4/signal/sig-city.jpg' }], more: 2 },
 ];
 const BOARD = [
   { name: 'Mickie', avatar: IMG.mickie, title: 'Nvidia Could Be Cisco 2000: Great Business, Poor Stock', tickers: [['NVDA', 'down']], ret: '+17.8%' },
@@ -203,10 +203,10 @@ function renderLanding(api) {
   // updates hollow, latest filled, Now dot at the end. retSvg(p) draws the series as it was
   // after p segments of time (0 < p ≤ 6): only the points so far, always spread across the full
   // width and fitted to the full height, the newest one moving in as the Now dot.
-  const RX = [0, 16.98, 31.83, 48.81, 63.93, 80.9, 100], RY = [34.6, 31.2, 31.9, 21.2, 24.2, 15.8, 7.5], RW = 361;
+  const RX = [0, 16.98, 31.83, 48.81, 63.93, 80.9, 100], RY = [34.6, 31.2, 31.9, 21.2, 24.2, 15.8, 7.5], RW0 = 361;
   const RV = RY.map(y => RY[0] - y), TOP = Math.min(...RY), BOT = Math.max(...RY), SEG = RX.length - 1;
   const retValue = p => { const i = Math.min(SEG - 1, Math.floor(p)), f = p - i; return RV[i] + (RV[i + 1] - RV[i]) * f; };
-  function retSvg(p) {
+  function retSvg(p, RW = RW0) {   // RW: the drawn width — the chart's real width, so its dots stay round wherever it is stretched (PC: 560)
     p = Math.max(.02, Math.min(SEG, p));
     const n = Math.floor(p + 1e-6), head = p - n > 1e-6;
     const xsF = RX.map(x => x / 100);              // the real spacing, re-normalised to what is shown
@@ -223,7 +223,7 @@ function renderLanding(api) {
         : `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(2)}" r="2.5" class="${i === last - 1 ? 'v4-dot-latest' : 'v4-dot-earlier'}"/>`; }).join('');
     return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${d}L${RW} 40L0 40Z" fill="url(#v4vc)"/><path class="v4-vchart-line" d="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/>${dots}`;
   }
-  const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW} 40" width="${RW}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
+  const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW0} 40" width="${RW0}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
   const stance = k => `<span class="v4-ostance is-${k.toLowerCase()}"><i><img src="${IMG.alva}" alt=""></i><b>${k}</b></span>`;
   root.innerHTML = `
     <div class="v4-stage" aria-hidden="true">
@@ -238,7 +238,7 @@ function renderLanding(api) {
         <h2 class="v4-ov-title is-sig">Signals</h2>
         <div class="v4-think" aria-hidden="true">${alvaMark()}<span class="v4-think-text">Reading 4 signals</span></div>
         <canvas class="v4-matrix" aria-hidden="true"></canvas>
-        <div class="v4-sig-view"><div class="v4-sig-list">${LAND_SIGNALS.map(x => `<article class="v4-sig-card"><div class="v4-dsig-quote"><div class="v4-dsig-id">${x.av === 'AMD' ? `<span class="v4-sig-logo"><img src="${LOGO.AMD}" alt=""></span>` : `<i class="v4-sig-ini">${x.av}</i>`}<div class="v4-dsig-copy"><strong>${esc(x.name)}</strong><span>${esc(x.role)}</span></div><time>${esc(x.time)}</time><em class="v4-sig-mini is-${x.stance.toLowerCase()}">${x.stance}</em></div><p>${esc(x.quote)} <a>${esc(x.link)}</a></p></div>
+        <div class="v4-sig-view"><div class="v4-sig-list">${LAND_SIGNALS.map(x => `<article class="v4-sig-card"><div class="v4-dsig-quote"><div class="v4-dsig-id">${x.av === 'AMD' ? `<span class="v4-sig-logo"><img src="${LOGO.AMD}" alt=""></span>` : `<i class="v4-sig-ini">${x.av}</i>`}<div class="v4-dsig-copy"><strong>${esc(x.name)}</strong><span>${esc(x.role)}</span></div><time>${esc(x.time)}</time><em class="v4-sig-mini is-${x.stance.toLowerCase()}">${x.stance}</em></div><p>${esc(x.quote)} <a>${esc(x.link)}</a></p>${x.media ? `<span class="v4-sig-medias">${x.media.map((m, j) => `<span class="v4-sig-media${m.video ? ' is-video' : ''}"><img src="${A(m.src)}" alt="">${m.video ? `<i>${m.video}</i>` : ''}${x.more && j === x.media.length - 1 ? `<b>+${x.more}</b>` : ''}</span>`).join('')}</span>` : ''}</div>
           <p class="v4-alva-para"><span class="v4-stance">${alvaMark()}<em class="is-${x.stance.toLowerCase()}">${x.stance}</em></span>${esc(x.analysis)}</p></article>`).join('')}</div></div>
         <h2 class="v4-ov-title">Overview</h2>
         <div class="v4-ov-card"><span class="v4-ov-date">Updated Nov 18</span>
@@ -310,7 +310,11 @@ function renderLanding(api) {
   }
   const g3col = g3a.querySelector('.v4-col'), focus = g3a.querySelector('.is-focus');
   const num = root.querySelector('.v4-ret-num');
-  const chartAt = p => { root.querySelector('.v4-vchart').innerHTML = retSvg(p); };
+  // 12-01: drawn in the chart's own width (the viewBox follows it), not stretched from 361 — on PC the card is
+  // 560 wide and a stretched viewBox flattened the dots into ovals.
+  const chartAt = p => { const svg = root.querySelector('.v4-vchart'), w = Math.round(svg.clientWidth) || RW0;
+    if (svg.getAttribute('viewBox') !== `0 0 ${w} 40`) svg.setAttribute('viewBox', `0 0 ${w} 40`);
+    svg.innerHTML = retSvg(p, w); };
   const holder = root.querySelector('.v4-copy-holder'), next = root.querySelector('.v4-next');
   const bars = [...root.querySelectorAll('.v4-prog b')];
   let pageIndex = 0, token = 0, alive = true, timer = 0, copyIndex = 0;
@@ -324,7 +328,28 @@ function renderLanding(api) {
   // how far its return block has opened (0…1) and its scale (from its top centre). The Overview
   // title and card follow 24 / 12 under the card's scaled foot.
   const RET_H = 110, AREA = [104, 584], LIST_S = 1, OV_FOOT = 520;
-  const SIG_PAD = 8, SIG_DRIFT = 200;   // the signals block starts 8 above the cards (room for the shadow); in step 2 the page keeps scrolling 200 more, the signals pushing the title and card up
+  const SIG_PAD = 8;   // the signals block starts 8 above the cards (room for the shadow)
+  // In step 2 the page keeps scrolling past the Signals title, the signals pushing the title and card up, until the
+  // first signal card sits 16 under the logo (or, where the logo is hidden — the PC login's teaching column —
+  // 32 under the top of the clipping panel). 12-01: measured, not a fixed 200 — with media the cards grew and
+  // the first one went under the logo. Measured once per layout, with no paint in between.
+  let sigDriftCache = null;
+  const sigDrift = () => {
+    if (sigDriftCache != null) return sigDriftCache;
+    const keep = [page.style.transform, sigTitle.style.top, sigView.style.top];
+    place(n2Top(), 1);
+    const rr = root.getBoundingClientRect(), k = root.offsetHeight / rr.height || 1;
+    const top = (sigCards[0].getBoundingClientRect().top - rr.top) * k;
+    const logo = root.querySelector('.v4-land-logo');
+    let want;
+    if (logo && logo.offsetWidth) want = (logo.getBoundingClientRect().bottom - rr.top) * k + 16;
+    else { let clipTop = rr.top;   // the lowest top edge among the clipping ancestors (PC: the teaching column)
+      for (let a = root.parentElement; a && a !== document.body; a = a.parentElement)
+        if (getComputedStyle(a).overflow !== 'visible') clipTop = Math.max(clipTop, a.getBoundingClientRect().top);
+      want = (clipTop - rr.top) * k + 32; }
+    [page.style.transform, sigTitle.style.top, sigView.style.top] = keep;
+    return (sigDriftCache = Math.round(top - want));
+  };
   const sigAt = y => { sigList.style.transform = y ? `translateY(${y}px)` : ''; };
   let cardTop = 0, cardScale = 1;
   const place = (top, ret = 1, sc = 1) => {
@@ -358,7 +383,7 @@ function renderLanding(api) {
     board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
     num.textContent = '+12.4%'; chartAt(SEG);
     if (index === 0) { show1(n1); ovVisible(false); sigVisible(false); place(centred(1), 1); stageGrey(1); }
-    else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - SIG_DRIFT, 1, LIST_S); stageGrey(1); }
+    else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - sigDrift(), 1, LIST_S); stageGrey(1); }
     else if (index === 2) { show1(n1); sigVisible(false); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
     else { show1(board); stageGrey(1); }
   }
@@ -417,7 +442,7 @@ function renderLanding(api) {
     // 12-01: one continuous scroll (was two: up to the Signals, then a slow drift of 200 more).
     // The card, the title and the signals each follow the same in-out with a soft, long stop,
     // the title and the signals a beat behind; all of it ends where the old drift ended.
-    const yEnd = n2Top() - SIG_DRIFT, D = yEnd - y1;
+    const yEnd = n2Top() - sigDrift(), D = yEnd - y1;
     const RUN = 2500, LAG = [0, 110, 200];             // 12-01: 2.5s (+ 0.36s card lags ≈ 2.9s of motion) with a quicker stop (see `at`)               // card, title, signals
     sigCards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 260 + i * 150, easing: SOFT_OUT, fill: 'backwards' }));
     // 12-01: each signal card trails the one above it by another 90ms, so the list moves with
@@ -454,7 +479,7 @@ function renderLanding(api) {
   async function playP3(t) {
     if (api.reduced()) return settle(2);
     settle(1);
-    const yA = n2Top() - SIG_DRIFT, yB = n2Top();
+    const yA = n2Top() - sigDrift(), yB = n2Top();
     const H = ovCard.offsetHeight, W = 361, AH = 200;
     const kids = [...ovCard.children];
     ovVisible(true); ovTitle.style.opacity = '0';
@@ -470,6 +495,9 @@ function renderLanding(api) {
         { duration: 700, delay: 40 + i * 70, easing: SOFT, fill: 'forwards' });
     });
     ovCard.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 220, easing: SOFT_OUT, fill: 'backwards' });
+    // 12-01: the Overview title comes in with the fused card, not after its content
+    ovTitle.style.opacity = '';
+    ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 260, easing: SOFT_OUT, fill: 'backwards' });
     // the grid, inside the card
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     matrix.width = W * dpr; matrix.height = AH * dpr; matrix.style.height = `${AH}px`; matrix.style.opacity = '1';
@@ -561,8 +589,6 @@ function renderLanding(api) {
     const grow = ovCard.animate([{ height: `${AH}px` }, { height: `${H}px` }], { duration: 640, delay: E0 + 260, easing: SOFT, fill: 'forwards' });
     kids.forEach(k => k.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }],
       { duration: 560, delay: E0 + 420, easing: SOFT_OUT, fill: 'forwards' }));
-    ovTitle.style.opacity = '';
-    ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: E0 + 260, easing: SOFT_OUT, fill: 'backwards' });
     await run; await sleep(400); if (!valid(t)) return;
     grow.cancel(); ovCard.style.height = ''; kids.forEach(k => { k.getAnimations().forEach(x => x.cancel()); k.style.opacity = ''; });
     place(yB, 1);
@@ -1349,3 +1375,7 @@ export function renderV4Page(name, api) {
   if (!render) throw new Error(`Unknown v4 page: ${name}`);
   return render(api);
 }
+
+
+// PC onboarding v4 demo (pc-v4.html) reuses the mobile helpers and content.
+export { feedCard, people, chip, ic, ICON, IMG, LOGO, mini, avatarImg, meAvatar, alvaMark, copySwap, tween, easeInOutSoft, EASE, EASE_IO, SOFT, SOFT_OUT, SOFT_IN, DRAFTS, OPTIONS_START, DEMO_IDEA, GUIDE, DETAIL_SIGNALS, PILLS, FOLLOW, FOLLOW_REASONS, LAND_SIGNALS };
