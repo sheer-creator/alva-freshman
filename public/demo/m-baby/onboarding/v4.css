@@ -550,3 +550,19 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 .v4-landing .v4-ov-card{z-index:2}
 .v4-landing .v4-matrix{left:16px;width:361px;border-radius:12px;z-index:3}
 .v4-landing .v4-ov-card{padding-bottom:20px}   /* 12-01: 20 under the last line (it ends on 14/22 dark text, the top starts on a light 12/20 date) */
+/* 12-01: a small media thumbnail under a signal's quote (96 × 54, 16:9) — chart, video (duration
+   badge) or none; small enough that the source → quote → Alva's take structure still leads. */
+.v4-sig-media{position:relative;display:block;width:96px;height:54px;border-radius:4px;overflow:hidden}
+.v4-sig-media::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);pointer-events:none}   /* the hairline above the image */
+.v4-sig-media img{display:block;width:100%;height:100%}
+.v4-sig-media i{position:absolute;right:4px;bottom:3px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.55);color:#fff;font-style:normal;font-size:9px;line-height:13px;font-weight:500}
+/* 12-01: media under a signal's quote — 128 × 72 (16:9), one or more in a row 6 apart; when a signal
+   has more than shows, the last thumbnail carries a +N veil. */
+.v4-sig-medias{display:flex;gap:6px}
+.v4-sig-media{width:128px;height:72px}
+.v4-sig-media i{right:5px;bottom:4px;font-size:10px;line-height:14px;padding:0 4px}
+.v4-sig-media b{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.42);color:#fff;font-size:14px;font-weight:500}
+
+/* 12-01 · real photos and screenshots in the signal media (cover-fit); the video's play button is drawn here */
+.v4-sig-media img{object-fit:cover}
+.v4-sig-media.is-video::before{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M11 8.5v11l9-5.5z' fill='%23111'/%3E%3C/svg%3E") center/28px no-repeat;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:1}
