@@ -473,12 +473,12 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
    inside, 8 between rows; Alva's take 14/22 with 4 above. */
 .v4-sig-view{position:absolute;left:0;width:393px;height:1200px;overflow:visible;padding-top:8px;box-sizing:border-box}
 .v4-sig-list{display:flex;flex-direction:column;gap:12px;padding:0 16px}
-.v4-sig-card{display:flex;flex-direction:column;gap:12px;padding:16px;background:linear-gradient(rgba(0,0,0,.03),rgba(0,0,0,.03)),var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;transform-origin:50% 0}
-.v4-sig-card .v4-dsig-quote{gap:8px;padding:12px;border-radius:8px;background:var(--bg-container)}
+.v4-sig-card{display:flex;flex-direction:column;gap:12px;padding:0 0 16px;overflow:hidden;background:linear-gradient(rgba(0,0,0,.03),rgba(0,0,0,.03)),var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;transform-origin:50% 0}   /* 12-01: the white quote block runs full-bleed left, right and top */
+.v4-sig-card .v4-dsig-quote{gap:8px;padding:16px;border-radius:0;background:var(--bg-container)}
 .v4-sig-card .v4-dsig-copy strong{color:rgba(0,0,0,.9)}
 .v4-sig-card .v4-dsig-copy span,.v4-sig-card .v4-dsig-id time{color:rgba(0,0,0,.5)}
 .v4-sig-card .v4-dsig-quote p{color:rgba(0,0,0,.9)}
-.v4-sig-card .v4-alva-para{margin:0;padding:4px 0 0;font-size:14px;line-height:22px;color:rgba(0,0,0,.9)}
+.v4-sig-card .v4-alva-para{margin:0;padding:4px 16px 0;font-size:14px;line-height:22px;color:rgba(0,0,0,.9)}
 .v4-sig-logo,.v4-sig-ini{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:.5px solid #fff}
 .v4-sig-logo{background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08)}
 .v4-sig-logo img{width:20px;height:20px}
