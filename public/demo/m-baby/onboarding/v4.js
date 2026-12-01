@@ -355,23 +355,32 @@ function renderLanding(api) {
   async function playP1(t) {
     show1(n1); ovVisible(false); sigVisible(false); stageGrey(1);
     num.textContent = '+0.0%'; chartAt(0);
-    const y0 = centred(0), y1 = centred(1); place(y0, 0);
+    // 12-01: the card lands where it will stay (centred with the return open) and the return opens
+    // downward under the author row — the card itself never moves again once it has landed.
+    const y1 = centred(1), y0 = y1; place(y0, 0);
     if (api.reduced()) return settle(0);
     // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
     // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
     const S0 = .78, D0 = 120, DY = 420, PERSP = 'perspective(900px)';
-    page.animate([
-      { opacity: 0, filter: 'blur(6px)', transformOrigin: '50% 50%', transform: `translateY(${y0 + DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
+    // 12-01: the entry runs on the layer around the card, not on the card itself. The card's own
+    // transform belongs to place(), which the return's opening moves while the entry is still
+    // landing; when an entry on the card ended it handed back to place()'s position in one frame,
+    // and the card jumped ~55. Now the two compose and the entry ends at identity — no jump.
+    const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
+    n1.animate([
+      { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
       { opacity: 1, offset: .35 },
-      { opacity: 1, filter: 'blur(0px)', transformOrigin: '50% 50%', transform: `translateY(${y0}px) ${PERSP} rotateX(0deg) scale(1)` }
+      { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
     ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
-    await sleep(1150); if (!valid(t)) return;   // the return comes while the card is still settling (it lands at ~1.5s)
-    // The return pops open: quick, overshooting a little and springing back.
-    const SPRING = 'linear(0, .25 9%, .62 20%, .93 33%, 1.07 44%, 1.1 52%, 1.06 62%, 1.01 74%, .995 86%, 1)';
-    const spring = k => { const c1 = 2.2, c3 = c1 + 1, x = k - 1; return 1 + c3 * x ** 3 + c1 * x ** 2; };   // back-out
+    // 12-01: the return opens while the card is still rising (from 0.65s, not 1.15s), and its opening
+    // only eases out — no overshoot. Before, the card almost stopped, then shot up again and sprang
+    // back 4–5: a stop–go–back that read as a jolt. Now the card's rise and the return's opening add
+    // up to one deceleration.
+    await sleep(650); if (!valid(t)) return;
+    // The return opens under the author row.
     retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
-    retWrap.firstElementChild.animate([{ transform: 'translateY(16px)' }, { transform: 'none' }], { duration: 560, easing: SPRING, fill: 'backwards' });
-    const open = tween(480, k => spring(k), k => place(y0 + (y1 - y0) * k, Math.max(0, k)), () => valid(t));
+    retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
+    const open = tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
     await sleep(180); if (!valid(t)) return;
     const FINAL = 12.4, toPct = v => v / RV[SEG] * FINAL;
     await tween(1500, easeInOut, k => {
@@ -384,28 +393,29 @@ function renderLanding(api) {
     num.textContent = '+12.4%'; chartAt(SEG);
   }
 
-  // 2 · Signals: the card scrolls up; the Signals title and then each signal card follow it with
-  //     a time lag, the cards rising in one after another; then the whole page keeps scrolling
-  //     slowly, the signals pushing the title and the card up and away.
+  // 2 · Signals: one scroll up — the Signals title and the signal cards follow the card with a
+  //     time lag, the cards rising in one after another, and the signals keep coming up until
+  //     they have pushed the title and the card up and away.
   async function playP2(t) {
     if (api.reduced()) return settle(1);
     show1(n1); stageGrey(1); ovVisible(false);
     const y1 = centred(1); place(y1, 1); sigVisible(true);
     const t0 = parseFloat(sigTitle.style.top), v0 = parseFloat(sigView.style.top);
-    const y2 = n2Top(), D = y2 - y1;
-    const MOVE = 1300, LAG = [0, 110, 200];               // card, title, signals
+    // 12-01: one continuous scroll (was two: up to the Signals, then a slow drift of 200 more).
+    // The card, the title and the signals each follow the same in-out with a soft, long stop,
+    // the title and the signals a beat behind; all of it ends where the old drift ended.
+    const yEnd = n2Top() - SIG_DRIFT, D = yEnd - y1;
+    const RUN = 3900, LAG = [0, 110, 200];               // card, title, signals
     sigCards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 260 + i * 150, easing: SOFT_OUT, fill: 'backwards' }));
-    const at = (ms, lag) => easeInOutSoft(Math.min(1, Math.max(0, (ms - lag) / MOVE)));
-    await tween(MOVE + LAG[2], u => u, u => {
-      const ms = u * (MOVE + LAG[2]);
+    const at = (ms, lag) => easeInOutSoft(Math.min(1, Math.max(0, (ms - lag) / (RUN - LAG[2]))));
+    await tween(RUN, u => u, u => {
+      const ms = u * RUN;
       page.style.transform = `translateY(${y1 + D * at(ms, LAG[0])}px) scale(1)`;
       sigTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
       sigView.style.top = `${v0 + D * at(ms, LAG[2])}px`;
     }, () => valid(t));
     if (!valid(t)) return;
-    place(y2, 1);
-    // The page reads on: the signals keep coming up, pushing the Signals title and the card off the top.
-    await tween(2600, easeInOutSoft, k => place(y2 - SIG_DRIFT * k, 1), () => valid(t));
+    place(yEnd, 1);
   }
 
   // 3 · Signals → Overview, in one movement: the page scrolls back down (the Overview ends with the
@@ -448,7 +458,7 @@ function renderLanding(api) {
     settle(2); stageGrey(1);
     g3a.hidden = false; board.hidden = false;
     const restY = listRest();
-    const RUN = 2300, TRAVEL = 3800;
+    const RUN = 1500, TRAVEL = 3800;                 // 12-01: 1.5s (was 2.3s) — the blurred run is quicker
     const boardCol = board.querySelector('.v4-col');
     const A = .2, B = .38;                              // speed-up ends / a long, soft slow-down starts
     const vmax = 1 / (A / 3 + (B - A) + (1 - B) / 4);

@@ -352,10 +352,10 @@ html[data-theme='dark'] .v4-skel i{background-image:linear-gradient(90deg,transp
 .v4-land-fade{position:absolute;left:0;right:0;top:0;height:calc(var(--status-h) + 81px);z-index:4;pointer-events:none;background:linear-gradient(var(--bg-container),color-mix(in srgb,var(--bg-container) 90%,transparent) 60%,color-mix(in srgb,var(--bg-container) 0%,transparent))}
 html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 .v4-land-logo{position:absolute;z-index:5;left:16px;top:calc(var(--status-h) + 16px);width:95.2px;height:24px}
-.v4-prog{display:flex;gap:6px;height:3px;margin:0}
-.v4-prog button{flex:1;position:relative;height:3px;padding:0;border:0;background:none;cursor:pointer}
-.v4-prog button::after{content:'';position:absolute;left:0;right:0;top:-12px;bottom:-12px}
-.v4-prog i{display:block;height:3px;border-radius:1.5px;overflow:hidden;background:rgba(73,163,166,.16)}
+.v4-prog{display:flex;gap:6px;height:2px;margin:0}   /* 12-01: four short ticks (24 × 2), not full-width bars — swiping switches steps anyway */
+.v4-prog button{flex:none;width:24px;position:relative;height:2px;padding:0;border:0;background:none;cursor:pointer}
+.v4-prog button::after{content:'';position:absolute;left:-3px;right:-3px;top:-12px;bottom:-12px}
+.v4-prog i{display:block;height:2px;border-radius:1px;overflow:hidden;background:rgba(73,163,166,.16)}
 .v4-prog b{display:block;height:100%;background:var(--m1,#49a3a6);transform:scaleX(0);transform-origin:left center}
 
 
