@@ -30,6 +30,9 @@ const EASE = 'cubic-bezier(.22,1,.36,1)';
 const EASE_IO = 'cubic-bezier(.65,0,.35,1)';
 const SOFT = EASE_IO;                         // = easeInOut (INOUT3), the stage 1 list scroll: one feel for the whole Landing
 const SOFT_OUT = 'cubic-bezier(.33,1,.68,1)';  // its settling half (ease-out cubic), for things arriving
+const SOFT_IN = 'cubic-bezier(.32,0,.67,0)';   // its starting half (ease-in cubic), for things leaving
+// 12-01 rule for the whole Landing: speeding up, the acceleration grows from low to high; slowing
+// down, the deceleration falls from high to low (cubic in / out, t² / (1 − x)ⁿ speed curves).
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const easeOut = t => 1 - Math.pow(1 - t, 4);
 const easeInOut = t => t < .5 ? 4 * t ** 3 : 1 - Math.pow(-2 * t + 2, 3) / 2;   // INOUT3
@@ -127,8 +130,13 @@ function copySwap(holder, title, text, dir = 1) {
   // Step change: the new copy slides in from the right (from the left when going back);
   // the old copy slides out the other way.
   old.classList.add('is-out');
-  old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-48 * dir}px)` }], { duration: 260, easing: STD, fill: 'forwards' }).finished.catch(() => {}).finally(() => old.remove());
-  next.animate([{ opacity: 0, transform: `translateX(${64 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60, easing: EASE, fill: 'backwards' });
+  // 12-01: a stronger change — the old copy speeds away further (72) and blurs; the new title and
+  // then its line (80ms later) come in from further out (120), from blurred to sharp.
+  old.animate([{ opacity: 1, transform: 'none', filter: 'blur(0px)' }, { opacity: 0, transform: `translateX(${-72 * dir}px)`, filter: 'blur(6px)' }], { duration: 300, easing: SOFT_IN, fill: 'forwards' }).finished.catch(() => {}).finally(() => old.remove());
+  [...next.children].forEach((el, i) => el.animate([
+    { opacity: 0, transform: `translateX(${120 * dir}px)`, filter: 'blur(8px)' },
+    { opacity: 1, transform: 'none', filter: 'blur(0px)' }
+  ], { duration: 620, delay: 90 + i * 80, easing: EASE, fill: 'backwards' }));
 }
 
 function tween(duration, ease, step, alive = () => true) {
@@ -148,10 +156,19 @@ function tween(duration, ease, step, alive = () => true) {
 // One title + line per segment (G3a / G3b / G3 share the third).
 const LANDING = [
   { title: 'Alva trades your thesis.', text: 'Write what you believe. Alva builds the position, adjusts it as you update, and shows the return.' },
-  { title: 'It reads the market for you.', text: 'News, filings, podcasts and more, summed up as what supports or challenges your idea.' },
+  { title: 'It reads the market for you.', text: 'News, filings, podcasts and more, each one marked as supporting or challenging your idea.' },
+  { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [7100, 7000, 6200];   // autoplay: ~5s a segment (the first carries the list scroll), then the next; after the third, back to the first
+const SEGMENTS = [4700, 5200, 5100, 4800];   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
+// Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
+// step 3 sums the same four up as the Overview.
+const LAND_SIGNALS = [
+  { av: 'AMD', name: 'Market data', role: 'Price & volume', time: 'Nov 14, 16:00', quote: 'AMD closed above its July pullback high on volume 1.6× its 50-day average.', link: 'nasdaq.com', stance: 'Supports', analysis: 'Heavier volume on the breakout suggests more buyers are joining the advance.' },
+  { av: 'AMD', name: 'AMD Financial Analyst Day', role: 'Company event', time: 'Nov 11, 13:30', quote: 'AMD raised its 2027 data-center GPU revenue outlook at its analyst day.', link: 'ir.amd.com', stance: 'Supports', analysis: 'A higher outlook from management backs the demand case behind your idea.' },
+  { av: 'MS', name: 'Analyst note', role: 'Semiconductor research', time: 'Nov 17, 08:15', quote: 'A Morgan Stanley note flags MI450 supply limits through mid-2027.', link: 'x.com', stance: 'Challenges', analysis: 'Tight supply could cap how fast the GPU ramp shows up in revenue.' },
+  { av: 'PE', name: 'Valuation', role: 'Earnings multiples', time: 'Nov 18, 09:00', quote: 'AMD trades at 38× forward earnings, above its 5-year average of 31×.', link: 'nasdaq.com', stance: 'Challenges', analysis: 'A rich multiple leaves less room for error if the ramp slips.' },
+];
 const BOARD = [
   { name: 'Mickie', avatar: IMG.mickie, title: 'Nvidia Could Be Cisco 2000: Great Business, Poor Stock', tickers: [['NVDA', 'down']], ret: '+17.8%' },
   { name: 'harryz', title: 'Semis face near-term multiple compression despite strong demand', tickers: [['SMH', 'down']], ret: '+11.9%' },
@@ -218,6 +235,11 @@ function renderLanding(api) {
             <p class="v4-body">Cheaper models would increase the return on AI spending and drive more token demand, redistributing margin dollars toward AI infrastructure providers. [1]</p>
             <div class="v4-video"><img src="${A('assets/v4/poster-imf.jpg')}" alt=""><i></i><span class="v4-play"><img src="${A('assets/v4/icons/play-f.svg')}" alt=""></span></div></div>
         </div>
+        <h2 class="v4-ov-title is-sig">Signals</h2>
+        <div class="v4-think" aria-hidden="true">${alvaMark()}<span class="v4-think-text">Reading 4 signals</span></div>
+        <canvas class="v4-matrix" aria-hidden="true"></canvas>
+        <div class="v4-sig-view"><div class="v4-sig-list">${LAND_SIGNALS.map(x => `<article class="v4-sig-card"><div class="v4-dsig-quote"><div class="v4-dsig-id">${x.av === 'AMD' ? `<span class="v4-sig-logo"><img src="${LOGO.AMD}" alt=""></span>` : `<i class="v4-sig-ini">${x.av}</i>`}<div class="v4-dsig-copy"><strong>${esc(x.name)}</strong><span>${esc(x.role)}</span></div><time>${esc(x.time)}</time><em class="v4-sig-mini is-${x.stance.toLowerCase()}">${x.stance}</em></div><p>${esc(x.quote)} <a>${esc(x.link)}</a></p></div>
+          <p class="v4-alva-para"><span class="v4-stance">${alvaMark()}<em class="is-${x.stance.toLowerCase()}">${x.stance}</em></span>${esc(x.analysis)}</p></article>`).join('')}</div></div>
         <h2 class="v4-ov-title">Overview</h2>
         <div class="v4-ov-card"><span class="v4-ov-date">Updated Nov 18</span>
           <div class="v4-ov-group">${stance('Supports')}<ul><li>AMD is up 9.4% since publication as rising volume confirms the breakout.</li><li>Management raised its 2027 data-center GPU outlook at the analyst day.</li></ul></div>
@@ -241,12 +263,16 @@ function renderLanding(api) {
     <div class="v4-land-fade" aria-hidden="true"></div>
     <img class="v4-land-logo" src="${A('assets/v4/logo-wordmark.svg')}" alt="Alva">
     <div class="v4-land-copy"><div class="v4-copy-holder" aria-live="polite"></div>
-      <div class="v4-prog" role="tablist" aria-label="Steps">${LANDING.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1} of 3" data-seg="${i}"><i><b></b></i></button>`).join('')}</div></div>
+      <div class="v4-prog" role="tablist" aria-label="Steps">${LANDING.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1} of ${LANDING.length}" data-seg="${i}"><i><b></b></i></button>`).join('')}</div></div>
     <footer class="v4-land-dock"><button class="setup-next v4-next" type="button">Get started</button></footer>`;
   const stage = root.querySelector('.v4-stage');
   const n1 = root.querySelector('.v4-n1'), g3a = root.querySelector('.v4-g3a'), board = root.querySelector('.v4-board');
   const page = n1.querySelector('.v4-tpage'), retWrap = n1.querySelector('.v4-tp-ret');
-  const ovTitle = n1.querySelector('.v4-ov-title'), ovCard = n1.querySelector('.v4-ov-card'), ovItems = [...ovCard.querySelectorAll('.v4-ov-date, .v4-ostance, li')];
+  const sigTitle = n1.querySelector('.v4-ov-title.is-sig'), sigView = n1.querySelector('.v4-sig-view'), sigList = n1.querySelector('.v4-sig-list');
+  const sigCards = [...sigList.children];
+  const think = n1.querySelector('.v4-think'), thinkText = think.querySelector('.v4-think-text');
+  const matrix = n1.querySelector('.v4-matrix'), mctx = matrix.getContext('2d');
+  const ovTitle = n1.querySelector('.v4-ov-title:not(.is-sig)'), ovCard = n1.querySelector('.v4-ov-card'), ovItems = [...ovCard.querySelectorAll('.v4-ov-date, .v4-ostance, li')];
   // Overview bullets: words wrapped so the skeleton can hand over one visual line at a time.
   ovCard.querySelectorAll('li').forEach(li => { li.innerHTML = li.textContent.trim().split(/\s+/).map(w => `<span class="v4-ow">${esc(w)}</span>`).join(' '); });
   const skClear = () => { ovCard.getAnimations().forEach(x => x.cancel()); };
@@ -298,18 +324,23 @@ function renderLanding(api) {
   // how far its return block has opened (0…1) and its scale (from its top centre). The Overview
   // title and card follow 24 / 12 under the card's scaled foot.
   const RET_H = 110, AREA = [104, 584], LIST_S = 1, OV_FOOT = 520;
+  const SIG_PAD = 8, SIG_DRIFT = 200;   // the signals block starts 8 above the cards (room for the shadow); in step 2 the page keeps scrolling 200 more, the signals pushing the title and card up
+  const sigAt = y => { sigList.style.transform = y ? `translateY(${y}px)` : ''; };
   let cardTop = 0, cardScale = 1;
   const place = (top, ret = 1, sc = 1) => {
     cardTop = top; cardScale = sc;
     retWrap.style.height = `${RET_H * ret}px`;
     page.style.transform = `translateY(${top}px) scale(${sc})`;
     const titleY = top + page.offsetHeight * sc + 24;
-    ovTitle.style.top = `${titleY}px`; ovCard.style.top = `${titleY + 38}px`;
+    ovTitle.style.top = sigTitle.style.top = think.style.top = `${titleY}px`; ovCard.style.top = matrix.style.top = `${titleY + 38}px`;
+    sigView.style.top = `${titleY + 38 - SIG_PAD}px`;
   };
   // Centred in the animation area, but never above y 112 (8 under the logo): a card taller than
   // the area runs into the stage foot fade instead.
   const centred = ret => { place(0, ret); return Math.max(AREA[0] + 8, Math.round((AREA[0] + AREA[1]) / 2 - page.offsetHeight / 2)); };
   const ovVisible = on => [ovTitle, ovCard].forEach(e => { e.style.opacity = on ? '' : '0'; e.style.transform = ''; });
+  const thinkOff = () => { think.style.opacity = '0'; thinkText.textContent = 'Reading 4 signals'; matrix.style.opacity = '0'; ovCard.style.height = ''; [...ovCard.children].forEach(k => { k.style.opacity = ''; }); };
+  const sigVisible = on => { thinkOff(); [sigTitle, sigView].forEach(e => { e.style.opacity = on ? '' : '0'; }); sigCards.forEach(c => { c.style.cssText = ''; }); sigAt(0); };
   // Stage 2 end: shrunk, scrolled so the whole Overview card sits above the stage foot (y 520).
   const n2Top = () => OV_FOOT - ovCard.offsetHeight - 38 - 24 - page.offsetHeight * LIST_S;
   const stageBlur = stage.querySelector('.v4-stage-blur');
@@ -326,36 +357,46 @@ function renderLanding(api) {
     running().forEach(a => a.cancel());
     board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
     num.textContent = '+12.4%'; chartAt(SEG);
-    if (index === 0) { show1(n1); ovVisible(false); place(centred(1), 1); stageGrey(1); }
-    else if (index === 1) { show1(n1); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
+    if (index === 0) { show1(n1); ovVisible(false); sigVisible(false); place(centred(1), 1); stageGrey(1); }
+    else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - SIG_DRIFT, 1, LIST_S); stageGrey(1); }
+    else if (index === 2) { show1(n1); sigVisible(false); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
     else { show1(board); stageGrey(1); }
   }
 
   // 1 · The thesis card comes in, centred (N1a); then the return opens under the author row,
   //     the card staying centred, and grows point by point while the number follows (N1b).
   async function playP1(t) {
-    show1(n1); ovVisible(false); stageGrey(1);
+    show1(n1); ovVisible(false); sigVisible(false); stageGrey(1);
     num.textContent = '+0.0%'; chartAt(0);
-    const y0 = centred(0), y1 = centred(1); place(y0, 0);
+    // 12-01: the card lands where it will stay (centred with the return open) and the return opens
+    // downward under the author row — the card itself never moves again once it has landed.
+    const y1 = centred(1), y0 = y1; place(y0, 0);
     if (api.reduced()) return settle(0);
     // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
     // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
-    const S0 = .78, D0 = 120, DY = 420, PERSP = 'perspective(900px)';
-    page.animate([
-      { opacity: 0, filter: 'blur(6px)', transformOrigin: '50% 50%', transform: `translateY(${y0 + DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
+    const S0 = .78, D0 = 120 + entryLag, DY = 420, PERSP = 'perspective(900px)';   // entryLag: after the Leaderboard has started to leave (loop)
+    // 12-01: the entry runs on the layer around the card, not on the card itself. The card's own
+    // transform belongs to place(), which the return's opening moves while the entry is still
+    // landing; when an entry on the card ended it handed back to place()'s position in one frame,
+    // and the card jumped ~55. Now the two compose and the entry ends at identity — no jump.
+    const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
+    n1.animate([
+      { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
       { opacity: 1, offset: .35 },
-      { opacity: 1, filter: 'blur(0px)', transformOrigin: '50% 50%', transform: `translateY(${y0}px) ${PERSP} rotateX(0deg) scale(1)` }
+      { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
     ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
-    await sleep(1900); if (!valid(t)) return;   // card lands at ~1.5s; a short beat, then the return
-    // The return pops open: quick, overshooting a little and springing back.
-    const SPRING = 'linear(0, .25 9%, .62 20%, .93 33%, 1.07 44%, 1.1 52%, 1.06 62%, 1.01 74%, .995 86%, 1)';
-    const spring = k => { const c1 = 2.2, c3 = c1 + 1, x = k - 1; return 1 + c3 * x ** 3 + c1 * x ** 2; };   // back-out
+    // 12-01: the return opens while the card is still rising (from 0.65s, not 1.15s), and its opening
+    // only eases out — no overshoot. Before, the card almost stopped, then shot up again and sprang
+    // back 4–5: a stop–go–back that read as a jolt. Now the card's rise and the return's opening add
+    // up to one deceleration.
+    await sleep(650 + entryLag); if (!valid(t)) return;
+    // The return opens under the author row.
     retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
-    retWrap.firstElementChild.animate([{ transform: 'translateY(16px)' }, { transform: 'none' }], { duration: 560, easing: SPRING, fill: 'backwards' });
-    const open = tween(480, k => spring(k), k => place(y0 + (y1 - y0) * k, Math.max(0, k)), () => valid(t));
+    retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
+    const open = tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
     await sleep(180); if (!valid(t)) return;
     const FINAL = 12.4, toPct = v => v / RV[SEG] * FINAL;
-    await tween(2200, easeInOut, k => {
+    await tween(1500, easeInOut, k => {
       const p = SEG * k; chartAt(p);
       const v = toPct(retValue(Math.max(.0001, p)));
       num.textContent = `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
@@ -365,64 +406,210 @@ function renderLanding(api) {
     num.textContent = '+12.4%'; chartAt(SEG);
   }
 
-  // 2 · The card (already a card) scrolls up; the Overview title and card follow it with a
-  //     time lag each, and the Overview's lines fill in as it arrives — the whole card in view.
+  // 2 · Signals: one scroll up — the Signals title and the signal cards follow the card with a
+  //     time lag, the cards rising in one after another, and the signals keep coming up until
+  //     they have pushed the title and the card up and away.
   async function playP2(t) {
     if (api.reduced()) return settle(1);
-    show1(n1); stageGrey(1);
-    const y1 = centred(1); place(y1, 1); ovVisible(true);
-    const t0 = parseFloat(ovTitle.style.top), c0 = parseFloat(ovCard.style.top);
-    const y2 = n2Top(), D = y2 - y1;
-    const MOVE = 1500, LAG = [0, 120, 240];               // card, title, Overview card
-    typeReveal(600);                                     // the Overview types itself in, line by line, growing as it goes
-    const at = (ms, lag) => easeInOutSoft(Math.min(1, Math.max(0, (ms - lag) / MOVE)));
-    await tween(MOVE + LAG[2], u => u, u => {
-      const ms = u * (MOVE + LAG[2]);
+    show1(n1); stageGrey(1); ovVisible(false);
+    const y1 = centred(1); place(y1, 1); sigVisible(true);
+    const t0 = parseFloat(sigTitle.style.top), v0 = parseFloat(sigView.style.top);
+    // 12-01: one continuous scroll (was two: up to the Signals, then a slow drift of 200 more).
+    // The card, the title and the signals each follow the same in-out with a soft, long stop,
+    // the title and the signals a beat behind; all of it ends where the old drift ended.
+    const yEnd = n2Top() - SIG_DRIFT, D = yEnd - y1;
+    const RUN = 2500, LAG = [0, 110, 200];             // 12-01: 2.5s (+ 0.36s card lags ≈ 2.9s of motion) with a quicker stop (see `at`)               // card, title, signals
+    sigCards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 260 + i * 150, easing: SOFT_OUT, fill: 'backwards' }));
+    // 12-01: each signal card trails the one above it by another 90ms, so the list moves with
+    // the same time lag as the card → title → signals (the offset is on `translate`, so it adds to
+    // the cards' rise-in, which runs on `transform`).
+    const CARD_LAG = 90, SPAN = RUN - LAG[2], TOTAL = RUN + CARD_LAG * sigCards.length;
+    // speed rises as t² over the first 30%, then falls as (1 − x)² — a shorter tail than
+    // easeInOutSoft's (1 − x)³, so the signals stop sooner (deceleration still falls high → low)
+    const quickStop = u => { const A = .3, v = 1 / (A / 3 + (1 - A) / 3); if (u <= 0) return 0; if (u >= 1) return 1;
+      if (u < A) return v * A * (u / A) ** 3 / 3; const x = (u - A) / (1 - A); return v * (A / 3 + (1 - A) * (1 - (1 - x) ** 3) / 3); };
+    const at = (ms, lag) => quickStop(Math.min(1, Math.max(0, (ms - lag) / SPAN)));
+    await tween(TOTAL, u => u, u => {
+      const ms = u * TOTAL;
       page.style.transform = `translateY(${y1 + D * at(ms, LAG[0])}px) scale(1)`;
-      ovTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
-      ovCard.style.top = `${c0 + D * at(ms, LAG[2])}px`;
+      sigTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
+      sigView.style.top = `${v0 + D * at(ms, LAG[2])}px`;
+      sigCards.forEach((c, i) => { c.style.translate = `0 ${(D * (at(ms, LAG[2] + (i + 1) * CARD_LAG) - at(ms, LAG[2]))).toFixed(2)}px`; });
     }, () => valid(t));
     if (!valid(t)) return;
-    place(y2, 1);
+    sigCards.forEach(c => { c.style.translate = ''; });
+    place(yEnd, 1);
   }
 
-  // 3 · One fast run with blur: the card + Overview give way to the thesis list and then the
-  //     Leaderboard, all at the same speed; the stage turns grey; ranks count down to #1.
+  // 3 · Signals → Overview in one card (12-01): the signal cards fuse into a single, larger card;
+  //   inside it the analysis plays on a dot matrix (a fixed grid where only the dots' brightness,
+  //   size and colour change, like an LED panel); then that same card becomes the Overview.
+  //   Fuse (0–0.9s): the cards fly into the Overview's slot and go in under an empty card that
+  //     grows in there (200 high); the page scrolls back down.
+  //   Analyse (inside the card): specks of signal (green supports, red challenges, a few teal;
+  //     strong and faint, flickering) spiral in from the card's edges; a glow breathes at the
+  //     centre, rings pulse outward, a faint vortex turns — all of it lit dots.
+  //   Become the Overview: a ring of light sweeps out across the grid, the dots fade, and the same
+  //     card grows to the Overview's height as its content comes up, all at once.
   async function playP3(t) {
     if (api.reduced()) return settle(2);
-    settle(1); stageGrey(1);
+    settle(1);
+    const yA = n2Top() - SIG_DRIFT, yB = n2Top();
+    const H = ovCard.offsetHeight, W = 361, AH = 200;
+    const kids = [...ovCard.children];
+    ovVisible(true); ovTitle.style.opacity = '0';
+    kids.forEach(k => { k.style.opacity = '0'; });
+    ovCard.style.height = `${AH}px`;
+    sigTitle.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: SOFT_IN, fill: 'forwards' });
+    tween(950, easeInOutSoft, k => place(yA + (yB - yA) * k, 1), () => valid(t));
+    // fuse: the cards go in under the card
+    const mid = SIG_PAD + AH / 2;
+    sigCards.forEach((c, i) => {
+      const dy = mid - (c.offsetTop + c.offsetHeight / 2);
+      c.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(8px)', transform: `translateY(${dy}px) scale(.9)` }],
+        { duration: 700, delay: 40 + i * 70, easing: SOFT, fill: 'forwards' });
+    });
+    ovCard.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 220, easing: SOFT_OUT, fill: 'backwards' });
+    // the grid, inside the card
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    matrix.width = W * dpr; matrix.height = AH * dpr; matrix.style.height = `${AH}px`; matrix.style.opacity = '1';
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const P = 6, COLS = Math.floor(W / P), ROWS = Math.floor(AH / P), N = COLS * ROWS, ox = (W - COLS * P) / 2, oy = (AH - ROWS * P) / 2;
+    const cx = W / 2, cy = AH / 2;
+    const Ig = new Float32Array(N), Ir = new Float32Array(N), It = new Float32Array(N);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const specks = Array.from({ length: 30 }, (_, k) => {
+      const strong = k % 10 < 3, a0 = rnd() * Math.PI * 2;
+      return { col: k % 2 ? 'g' : 't', strong,         // 12-01: green and teal only — no red in the matrix
+        r0: 120 + rnd() * 70, a0, dir: k % 3 ? 1 : -1, turns: 1 + rnd() * .8,
+        alpha: strong ? .85 + rnd() * .15 : .4 + rnd() * .25, phase: rnd() * 6.28, tw: 150 + rnd() * 90,
+        t0: 400 + (k % 3) * 240 + rnd() * 140, dur: 950 + rnd() * 250 };   // 12-01: earlier and quicker — step 3 moves for ~2.8s
+    });
+    const ARRIVE = Math.max(...specks.map(d => d.t0 + d.dur));
+    const E0 = Math.round(ARRIVE - 420);
+    const ease = x => x < .5 ? 4 * x ** 3 : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const stamp = (buf, px, py, amp, rad) => {
+      const c0 = Math.max(0, Math.floor((px - ox - rad) / P)), c1 = Math.min(COLS - 1, Math.ceil((px - ox + rad) / P));
+      const r0 = Math.max(0, Math.floor((py - oy - rad) / P)), r1 = Math.min(ROWS - 1, Math.ceil((py - oy + rad) / P));
+      for (let iy = r0; iy <= r1; iy++) for (let ix = c0; ix <= c1; ix++) {
+        const dx = ox + ix * P + P / 2 - px, dy = oy + iy * P + P / 2 - py, d2 = (dx * dx + dy * dy) / (rad * rad);
+        if (d2 < 1) buf[iy * COLS + ix] += amp * (1 - d2) * (1 - d2);
+      }
+    };
+    const G = [42, 155, 125], R = [224, 83, 87], T = [73, 163, 166];
+    // 12-01: the Alva mark, sampled onto the grid (12 × 12 dots), lit in its own colours at the centre
+    const LM = 12, logo = new Map(); let lbox = null;   // lbox: the mark's grid box — the glow stays outside it
+    await new Promise(res => {
+      const img = new Image(); img.onload = img.onerror = () => res(img); img.src = IMG.alva;
+      setTimeout(res, 400);
+    }).then(img => {
+      if (!img || !img.naturalWidth) return;
+      const oc = document.createElement('canvas'); oc.width = oc.height = LM * 4;
+      const x2 = oc.getContext('2d'); x2.drawImage(img, 0, 0, LM * 4, LM * 4);
+      const px = x2.getImageData(0, 0, LM * 4, LM * 4).data;
+      const c0 = Math.round((cx - ox) / P - LM / 2), r0 = Math.round((cy - oy) / P - LM / 2);
+      lbox = { c0: c0 - 1, c1: c0 + LM, r0: r0 - 1, r1: r0 + LM };
+      for (let j = 0; j < LM; j++) for (let i = 0; i < LM; i++) {
+        let a = 0, rr = 0, gg = 0, bb = 0;
+        for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) { const q = ((j * 4 + v) * LM * 4 + (i * 4 + u)) * 4; const al = px[q + 3] / 255; a += al; rr += px[q] * al; gg += px[q + 1] * al; bb += px[q + 2] * al; }
+        if (a / 16 > .45) logo.set((r0 + j) * COLS + (c0 + i), [rr / a | 0, gg / a | 0, bb / a | 0]);
+      }
+    });
+    if (!valid(t)) return;
+    const draw = ms => {
+      Ig.fill(0); Ir.fill(0); It.fill(0);
+      for (const d of specks) {
+        const p = Math.min(1, Math.max(0, (ms - d.t0) / d.dur)); if (p <= 0) continue;
+        const e = ease(p), rr = d.r0 * Math.pow(1 - e, 1.4);
+        const a = d.a0 + d.dir * Math.PI * 2 * d.turns * (e * .55 + e * e * .45);
+        const amp = d.alpha * (.72 + .28 * Math.sin(ms / d.tw + d.phase)) * Math.min(1, p / .18) * (p > .9 ? (1 - p) / .1 : 1);
+        stamp(d.col === 'g' ? Ig : d.col === 'r' ? Ir : It, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, amp * 1.4, d.strong ? 14 : 10);
+      }
+      const on = Math.min(1, Math.max(0, (ms - 380) / 600));
+      const off = ms > E0 ? Math.max(0, 1 - (ms - E0) / 500) : 1;
+      const breathe = .75 + .25 * Math.sin(ms / 260);
+      const bloomR = ms > E0 ? (ms - E0) / 520 * 230 : -1;
+      mctx.clearRect(0, 0, W, AH);
+      for (let iy = 0; iy < ROWS; iy++) for (let ix = 0; ix < COLS; ix++) {
+        const i = iy * COLS + ix, x = ox + ix * P + P / 2, y = oy + iy * P + P / 2;
+        const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
+        let tl = It[i];
+        const lc = logo.get(i);
+        if (lc) {                                          // the mark: its own colour, breathing a little
+          const L = on * off * (.82 + .18 * breathe);
+          if (L > .04) { mctx.fillStyle = `rgba(${lc[0]},${lc[1]},${lc[2]},${(.3 + .7 * L).toFixed(3)})`; mctx.beginPath(); mctx.arc(x, y, (1.4 + 2.8 * L) / 2, 0, 6.2832); mctx.fill(); continue; }
+        }
+        const inBox = lbox && ix >= lbox.c0 && ix <= lbox.c1 && iy >= lbox.r0 && iy <= lbox.r1;
+        if (!inBox) tl += on * off * .55 * breathe * Math.exp(-(dist * dist) / (2 * 34 * 34));
+        for (let k = 0; k < 2; k++) { const rp = ((ms / 1300 + k * .5) % 1); const rr = 46 + rp * 100; tl += on * off * .7 * (1 - rp) * Math.exp(-((dist - rr) ** 2) / 22); }
+        if (!inBox) tl += on * off * .32 * Math.max(0, Math.sin(3 * Math.atan2(dy, dx) - dist / 14 + ms / 380)) ** 3 * Math.exp(-dist / 110);
+        if (bloomR > 0) tl += .9 * Math.max(0, 1 - (ms - E0) / 620) * Math.exp(-((dist - bloomR) ** 2) / 120);
+        const absorb = inBox ? .3 : 1;                   // specks fade as they reach the mark — taken in by it
+        const g = Ig[i] * absorb, r = Ir[i] * absorb; tl *= absorb; const I = Math.min(1, g + r + tl);
+        if (I < .04) { mctx.fillStyle = 'rgba(0,0,0,.08)'; mctx.fillRect(x - .65, y - .65, 1.3, 1.3); continue; }
+        const C = g >= r && g >= tl ? G : r >= tl ? R : T;
+        const sz = 1.2 + 3 * I;
+        mctx.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${(.25 + .75 * I).toFixed(3)})`;
+        mctx.beginPath(); mctx.arc(x, y, sz / 2, 0, 6.2832); mctx.fill();
+      }
+    };
+    const END = E0 + 640;
+    const run = tween(END, u => u, u => draw(u * END), () => valid(t));
+    matrix.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 300, easing: SOFT_OUT, fill: 'backwards' });
+    // the same card becomes the Overview
+    matrix.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: E0 + 200, easing: SOFT_IN, fill: 'forwards' });
+    const grow = ovCard.animate([{ height: `${AH}px` }, { height: `${H}px` }], { duration: 640, delay: E0 + 260, easing: SOFT, fill: 'forwards' });
+    kids.forEach(k => k.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }],
+      { duration: 560, delay: E0 + 420, easing: SOFT_OUT, fill: 'forwards' }));
+    ovTitle.style.opacity = '';
+    ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: E0 + 260, easing: SOFT_OUT, fill: 'backwards' });
+    await run; await sleep(400); if (!valid(t)) return;
+    grow.cancel(); ovCard.style.height = ''; kids.forEach(k => { k.getAnimations().forEach(x => x.cancel()); k.style.opacity = ''; });
+    place(yB, 1);
+    sigView.style.opacity = '0'; sigTitle.style.opacity = '0'; matrix.style.opacity = '0';
+  }
+
+  // 4 · One fast run with blur: the card + Overview give way to the thesis list and then the
+  //     Leaderboard, all at the same speed; the stage turns grey; ranks count down to #1.
+  async function playP4(t) {
+    if (api.reduced()) return settle(3);
+    settle(2); stageGrey(1);
     g3a.hidden = false; board.hidden = false;
     const restY = listRest();
-    const RUN = 2800, TRAVEL = 3800;
+    // 12-01: travel 2200 (was 3800). The fast part keeps its timing (speed-up 300ms, full speed to
+    // 570ms); the slow-down is longer — the run is 2.3s, and everything after 570ms is slowing:
+    // speed ∝ (1 − x)⁵, so it drops quickly, then a long tail comes slowly to rest. K maps the
+    // 1.5s-based timings below (blur, crossfades, zoom, the staggered stop) onto the longer run.
+    const RUN = 2300, TRAVEL = 2200, K = 1500 / RUN;
     const boardCol = board.querySelector('.v4-col');
-    const A = .2, B = .38;                              // speed-up ends / a long, soft slow-down starts
-    const vmax = 1 / (A / 3 + (B - A) + (1 - B) / 4);
+    const A = .2 * K, B = .38 * K;                      // speed-up ends / the slow-down starts
+    const vmax = 1 / (A / 3 + (B - A) + (1 - B) / 6);
     const travel = u => {
       if (u < A) { const x = u / A; return vmax * A * x ** 3 / 3; }
       if (u < B) return vmax * (A / 3 + (u - A));
-      const x = (u - B) / (1 - B);                      // speed ∝ (1 − x)³: eases all the way to rest
-      return vmax * (A / 3 + (B - A) + (1 - B) * (1 - (1 - x) ** 4) / 4);
+      const x = (u - B) / (1 - B);
+      return vmax * (A / 3 + (B - A) + (1 - B) * (1 - (1 - x) ** 6) / 6);
     };
     const ramp = (u, a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
     const smooth = x => x * x * (3 - 2 * x);
     const listStart = restY - 900;                      // the list sits above the card, so the page scrolls up into it
     // The Leaderboard does not stop in one piece: rank 3 lands first, then 2, then 1, then the title.
     const lead = [...boardCol.querySelectorAll('.v4-board-row')].slice(0, 3).reverse(), head = boardCol.querySelector('.v4-board-head');
-    const lagged = [...lead.map((el, i) => [el, i * .035]), [head, .14]];
-    const LAGMAX = .14, ZMIN = .8;
+    const lagged = [...lead.map((el, i) => [el, i * .035 * K]), [head, .14 * K]];
+    const LAGMAX = .14 * K, ZMIN = .8;
     const tr = u => travel(Math.min(1, Math.max(0, u)));
     await tween(RUN * (1 + LAGMAX), u => u, w => {
       const u = w * (1 + LAGMAX);
       const d = TRAVEL * tr(u);
       lagged.forEach(([el, lag]) => { el.style.transform = `translateY(${(TRAVEL * (tr(u - lag) - tr(u))).toFixed(1)}px)`; });
       // The whole stage pulls back (shrinks) into the fast run and comes forward again as it slows.
-      const z = 1 - (1 - ZMIN) * smooth(Math.min(ramp(u, 0, .2), 1 - ramp(u, .38, .72)));
+      const z = 1 - (1 - ZMIN) * smooth(Math.min(ramp(u, 0, .2 * K), 1 - ramp(u, .38 * K, .62)));
       n1.style.transform = `scale(${z.toFixed(4)}) translateY(${d}px)`;
       g3a.style.transform = `scale(${z.toFixed(4)})`;
       listAt(listStart + d);
       board.style.transform = `scale(${z.toFixed(4)}) translateY(${d - TRAVEL}px)`;
-      const blur = 8 * smooth(Math.min(ramp(u, .02, .16), 1 - ramp(u, .36, .54)));   // a shorter blurred run
-      const a = smooth(ramp(u, .13, .21)), b = smooth(ramp(u, .29, .37));
+      const blur = 8 * smooth(Math.min(ramp(u, .02 * K, .16 * K), 1 - ramp(u, .36 * K, .54 * K)));   // a short blurred run
+      const a = smooth(ramp(u, .13 * K, .21 * K)), b = smooth(ramp(u, .29 * K, .37 * K));
       n1.style.filter = g3a.style.filter = board.style.filter = `blur(${blur.toFixed(2)}px)`;
       n1.style.opacity = String(1 - a);
       g3a.style.opacity = String(a * (1 - b));
@@ -442,14 +629,28 @@ function renderLanding(api) {
     });
   }
   // Autoplay. Jumping (swipe, tap a line) starts the target segment's motion from its beginning.
+  let ghost = null, entryLag = 0;   // the Leaderboard copy that leaves on the loop; the thesis entry's extra delay then
   async function show(index) {
     const t = ++token;
     page.style.opacity = '';
     clearTimeout(timer);
     const looped = index === 0 && pageIndex === LANDING.length - 1;
+    ghost?.remove(); ghost = null; entryLag = 0;
+    // 12-01: back to the start after the Leaderboard is a move, not a fade: a copy of the Leaderboard
+    // speeds up and away — up 180, down to 92%, blurring and fading (ease-in: the acceleration
+    // grows) — while the thesis card, a beat later, rises in from below as at the very start, the
+    // two overlapping like the page turning on to the next screen.
+    const g = looped && !api.reduced() ? board.cloneNode(true) : null;   // copied before settle() hides the Leaderboard
     settle(index === 0 ? 0 : index - 1);
-    // Back to the start after the Leaderboard: the stage fades up again instead of cutting.
-    if (looped && !api.reduced()) stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: STD });
+    if (g) {                                               // …and animated after it, as settle() cancels running animations
+      ghost = g; g.hidden = false; g.setAttribute('aria-hidden', 'true'); g.style.pointerEvents = 'none';
+      board.after(g);
+      g.animate([
+        { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+        { opacity: 0, transform: 'translateY(-180px) scale(.92)', filter: 'blur(10px)' }
+      ], { duration: 700, easing: SOFT_IN, fill: 'forwards' }).finished.catch(() => {}).finally(() => { g.remove(); if (ghost === g) ghost = null; });
+      entryLag = 220;
+    }
     pageIndex = index;
     progress(index);
     if (copyIndex !== index) {
@@ -457,7 +658,7 @@ function renderLanding(api) {
       copyIndex = index; copySwap(holder, LANDING[index].title, LANDING[index].text, dir);
     }
     timer = setTimeout(() => { if (valid(t)) show((index + 1) % LANDING.length); }, SEGMENTS[index]);
-    await [playP1, playP2, playP3][index](t);
+    await [playP1, playP2, playP3, playP4][index](t);
   }
   // Get started is the way in (log in); there is no Next or Skip.
   // For now the demo only shows the Landing motion: Get started does nothing.
@@ -481,7 +682,7 @@ function renderLanding(api) {
   };
   root.cleanup = () => { alive = false; token++; clearTimeout(timer); };
   // Before start: the thesis page waits, hidden, for the opening.
-  show1(n1); ovVisible(false); page.style.opacity = '0';   // revealed by the first show()
+  show1(n1); ovVisible(false); sigVisible(false); page.style.opacity = '0';   // revealed by the first show()
   if (api.reduced()) queueMicrotask(() => settle(0));
   return root;
 }
