@@ -473,7 +473,7 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
    inside, 8 between rows; Alva's take 14/22 with 4 above. */
 .v4-sig-view{position:absolute;left:0;width:393px;height:1200px;overflow:visible;padding-top:8px;box-sizing:border-box}
 .v4-sig-list{display:flex;flex-direction:column;gap:12px;padding:0 16px}
-.v4-sig-card{display:flex;flex-direction:column;gap:12px;padding:0 0 16px;overflow:hidden;background:linear-gradient(rgba(0,0,0,.03),rgba(0,0,0,.03)),var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;transform-origin:50% 0}   /* 12-01: the white quote block runs full-bleed left, right and top */
+.v4-sig-card{display:flex;flex-direction:column;gap:12px;padding:0 0 16px;overflow:hidden;background:linear-gradient(rgba(0,0,0,.015),rgba(0,0,0,.015)),var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;transform-origin:50% 0}   /* 12-01: the white quote block runs full-bleed left, right and top */
 .v4-sig-card .v4-dsig-quote{gap:8px;padding:16px;border-radius:0;background:var(--bg-container)}
 .v4-sig-card .v4-dsig-copy strong{color:rgba(0,0,0,.9)}
 .v4-sig-card .v4-dsig-copy span,.v4-sig-card .v4-dsig-id time{color:rgba(0,0,0,.5)}
@@ -484,3 +484,69 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 .v4-sig-logo img{width:20px;height:20px}
 .v4-sig-ini{font-style:normal;font-size:11px;line-height:1;font-weight:500;color:#fff;background:#283a5c}
 .v4-sig-card:nth-child(4) .v4-sig-ini{background:#6b7380}
+
+/* 12-01: the top blur over the landing stage is the stage grey and solid over its top half, so what
+   scrolls up under it disappears instead of leaving a pale band with a ghost of the content. */
+.v4-landing .v4-stage-blur{background:var(--v4-stage-grey);-webkit-mask-image:linear-gradient(#000 0,#000 52%,transparent);mask-image:linear-gradient(#000 0,#000 52%,transparent)}
+.v4-landing .v4-sig-view{z-index:1}   /* keeps the cards' own z-index (step 3 stacking) under the top blur and the logo */
+.v4-sig-card .v4-stance{vertical-align:top}   /* the 22-high chip fills the first 22-high line exactly, so it lines up with the 14/22 text */
+/* 12-01: the step ticks sit above the title. */
+.v4-landing .v4-land-copy{gap:12px}
+.v4-landing .v4-prog{order:-1}
+.v4-sig-card .v4-dsig-quote{border-bottom:.5px solid rgba(0,0,0,.06)}   /* 12-01: a very faint line between the quote and Alva's take */
+
+/* 12-01 · Step 3 thinking: the label in the title slot, a teal shimmer through its words; each signal
+   row's stance chip, shown in place of its time once the row has been read. */
+.v4-think{position:absolute;left:16px;display:flex;align-items:center;gap:8px;height:26px;opacity:0;pointer-events:none}
+.v4-think .v4-stance-alva{width:22px;height:22px;border-radius:4px;animation:v4-think-pulse 1.2s cubic-bezier(.65,0,.35,1) infinite}
+.v4-think-text{font-size:16px;line-height:26px;font-weight:500;color:transparent;background:linear-gradient(90deg,var(--n9) 0%,var(--n9) 38%,#49a3a6 50%,var(--n9) 62%,var(--n9) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:v4-think-shimmer 1.4s linear infinite}
+@keyframes v4-think-shimmer{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes v4-think-pulse{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
+.v4-sig-card .v4-dsig-id{position:relative}
+.v4-sig-mini{position:absolute;right:0;top:0;opacity:0;height:20px;padding:0 6px;border-radius:4px;font-style:normal;font-size:12px;line-height:20px;font-weight:500}
+.v4-sig-mini.is-supports{background:rgba(42,155,125,.1);color:var(--m3)}
+.v4-sig-mini.is-challenges{background:rgba(224,83,87,.1);color:var(--m4)}
+.v4-landing .v4-think{z-index:2}
+.v4-landing .v4-land-copy{padding:0 16px 12px}   /* 12-01: the subtitle sits 12 further from the button */
+
+/* 12-01 · Step 3 analysing card: one card where the signals went in — the Alva mark breathing,
+   "Analyzing 4 signals" with a teal shimmer, a teal band sweeping across, its teal edge pulsing. */
+.v4-analyze{position:absolute;left:16px;width:361px;height:120px;box-sizing:border-box;display:grid;place-items:center;overflow:hidden;opacity:0;z-index:2;pointer-events:none;background:var(--bg-container);border:.5px solid rgba(73,163,166,.45);border-radius:12px;animation:v4-ana-edge 1.4s cubic-bezier(.65,0,.35,1) infinite}
+.v4-analyze::before{content:'';position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(100deg,transparent,rgba(73,163,166,.16) 50%,transparent);transform:translateX(-110%);animation:v4-ana-sweep 1.3s cubic-bezier(.65,0,.35,1) infinite}
+.v4-analyze-in{position:relative;display:flex;align-items:center;gap:10px}
+.v4-analyze .v4-stance-alva{width:28px;height:28px;border-radius:8px;animation:v4-think-pulse 1.2s cubic-bezier(.65,0,.35,1) infinite}
+.v4-analyze .v4-stance-alva img{width:13px;height:13px}
+.v4-analyze-in span{font-size:16px;line-height:26px;font-weight:500;color:transparent;background:linear-gradient(90deg,var(--n9) 0%,var(--n9) 38%,#49a3a6 50%,var(--n9) 62%,var(--n9) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:v4-think-shimmer 1.4s linear infinite}
+@keyframes v4-ana-sweep{to{transform:translateX(280%)}}
+@keyframes v4-ana-edge{0%,100%{box-shadow:0 0 0 0 rgba(73,163,166,.10)}50%{box-shadow:0 0 0 6px rgba(73,163,166,.16)}}
+
+/* 12-01 · Step 3 analysis, as a picture: a soft teal glow breathing behind the Alva mark in the middle
+   of the Overview slot; specks of light (green supports, red challenges, teal), each with a glow of
+   its own colour, spiralling in. */
+.v4-mix{position:absolute;left:16px;width:361px;opacity:0;z-index:2;pointer-events:none}
+.v4-mix-glow{position:absolute;left:50%;top:50%;width:220px;height:220px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(73,163,166,.34),rgba(73,163,166,.12) 55%,rgba(73,163,166,0));filter:blur(6px);opacity:0}
+.v4-mix-glow::after{content:'';position:absolute;inset:25%;border-radius:50%;background:radial-gradient(closest-side,rgba(73,163,166,.35),rgba(73,163,166,0));animation:v4-mix-breathe 1.6s cubic-bezier(.65,0,.35,1) infinite}
+.v4-mix-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;opacity:0;filter:drop-shadow(0 0 10px rgba(73,163,166,.55))}
+.v4-mix-core img{width:100%;height:100%;display:block}
+.v4-mix-dot{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;opacity:0;will-change:transform,opacity}
+.v4-mix-dot.is-g{background:#2a9b7d}
+.v4-mix-dot.is-r{background:#e05357}
+.v4-mix-dot.is-t{background:#49a3a6}
+.v4-mix-dot.is-strong.is-g{box-shadow:0 0 6px rgba(42,155,125,.35)}
+.v4-mix-dot.is-strong.is-r{box-shadow:0 0 6px rgba(224,83,87,.3)}
+.v4-mix-dot.is-strong.is-t{box-shadow:0 0 6px rgba(73,163,166,.35)}   /* 12-01: only the bright specks glow, softly */
+@keyframes v4-mix-breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}
+/* 12-01: every landing card has the same shadow (Shadow XS, as the thesis card and the Leaderboard rows). */
+.v4-landing .v4-ov-card,.v4-landing .v4-sig-card{box-shadow:var(--v4-shadow-xs)}
+
+/* 12-01 · Step 3 dot matrix: a canvas over the signals block (same origin as .v4-sig-view). */
+.v4-matrix{position:absolute;left:0;width:393px;opacity:0;z-index:2;pointer-events:none}
+/* 12-01: the lower part of a signal card carries a very faint vertical gradient, darker at the top
+   (black 2.4% under the divider) to lighter at the bottom (0.8%). The card itself is white; the
+   12 gap + 4 above Alva's take become the lower part's own 16 top padding, so nothing moves. */
+.v4-landing .v4-sig-card{gap:0;padding:0;background:var(--bg-container)}
+.v4-landing .v4-sig-card .v4-alva-para{padding:16px;background:linear-gradient(rgba(0,0,0,.024),rgba(0,0,0,.008))}
+/* 12-01: the dot matrix plays inside the card that becomes the Overview (above it, clipped to its corners). */
+.v4-landing .v4-ov-card{z-index:2}
+.v4-landing .v4-matrix{left:16px;width:361px;border-radius:12px;z-index:3}
+.v4-landing .v4-ov-card{padding-bottom:20px}   /* 12-01: 20 under the last line (it ends on 14/22 dark text, the top starts on a light 12/20 date) */
