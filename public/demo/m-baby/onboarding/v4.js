@@ -148,10 +148,19 @@ function tween(duration, ease, step, alive = () => true) {
 // One title + line per segment (G3a / G3b / G3 share the third).
 const LANDING = [
   { title: 'Alva trades your thesis.', text: 'Write what you believe. Alva builds the position, adjusts it as you update, and shows the return.' },
-  { title: 'It reads the market for you.', text: 'News, filings, podcasts and more, summed up as what supports or challenges your idea.' },
+  { title: 'It reads the market for you.', text: 'News, filings, podcasts and more, each one marked as supporting or challenging your idea.' },
+  { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [7100, 7000, 6200];   // autoplay: ~5s a segment (the first carries the list scroll), then the next; after the third, back to the first
+const SEGMENTS = [5700, 6000, 5600, 5600];   // autoplay, one segment after another; after the fourth, back to the first
+// Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
+// step 3 sums the same four up as the Overview.
+const LAND_SIGNALS = [
+  { av: 'AMD', name: 'Market data', role: 'Price & volume', time: 'Nov 14, 16:00', quote: 'AMD closed above its July pullback high on volume 1.6× its 50-day average.', link: 'nasdaq.com', stance: 'Supports', analysis: 'Heavier volume on the breakout suggests more buyers are joining the advance.' },
+  { av: 'AMD', name: 'AMD Financial Analyst Day', role: 'Company event', time: 'Nov 11, 13:30', quote: 'AMD raised its 2027 data-center GPU revenue outlook at its analyst day.', link: 'ir.amd.com', stance: 'Supports', analysis: 'A higher outlook from management backs the demand case behind your idea.' },
+  { av: 'MS', name: 'Analyst note', role: 'Semiconductor research', time: 'Nov 17, 08:15', quote: 'A Morgan Stanley note flags MI450 supply limits through mid-2027.', link: 'x.com', stance: 'Challenges', analysis: 'Tight supply could cap how fast the GPU ramp shows up in revenue.' },
+  { av: 'PE', name: 'Valuation', role: 'Earnings multiples', time: 'Nov 18, 09:00', quote: 'AMD trades at 38× forward earnings, above its 5-year average of 31×.', link: 'nasdaq.com', stance: 'Challenges', analysis: 'A rich multiple leaves less room for error if the ramp slips.' },
+];
 const BOARD = [
   { name: 'Mickie', avatar: IMG.mickie, title: 'Nvidia Could Be Cisco 2000: Great Business, Poor Stock', tickers: [['NVDA', 'down']], ret: '+17.8%' },
   { name: 'harryz', title: 'Semis face near-term multiple compression despite strong demand', tickers: [['SMH', 'down']], ret: '+11.9%' },
@@ -218,6 +227,9 @@ function renderLanding(api) {
             <p class="v4-body">Cheaper models would increase the return on AI spending and drive more token demand, redistributing margin dollars toward AI infrastructure providers. [1]</p>
             <div class="v4-video"><img src="${A('assets/v4/poster-imf.jpg')}" alt=""><i></i><span class="v4-play"><img src="${A('assets/v4/icons/play-f.svg')}" alt=""></span></div></div>
         </div>
+        <h2 class="v4-ov-title is-sig">Signals</h2>
+        <div class="v4-sig-view"><div class="v4-sig-list">${LAND_SIGNALS.map(x => `<article class="v4-sig-card"><div class="v4-dsig-quote"><div class="v4-dsig-id">${x.av === 'AMD' ? `<span class="v4-sig-logo"><img src="${LOGO.AMD}" alt=""></span>` : `<i class="v4-sig-ini">${x.av}</i>`}<div class="v4-dsig-copy"><strong>${esc(x.name)}</strong><span>${esc(x.role)}</span></div><time>${esc(x.time)}</time></div><p>${esc(x.quote)} <a>${esc(x.link)}</a></p></div>
+          <p class="v4-alva-para"><span class="v4-stance">${alvaMark()}<em class="is-${x.stance.toLowerCase()}">${x.stance}</em></span>${esc(x.analysis)}</p></article>`).join('')}</div></div>
         <h2 class="v4-ov-title">Overview</h2>
         <div class="v4-ov-card"><span class="v4-ov-date">Updated Nov 18</span>
           <div class="v4-ov-group">${stance('Supports')}<ul><li>AMD is up 9.4% since publication as rising volume confirms the breakout.</li><li>Management raised its 2027 data-center GPU outlook at the analyst day.</li></ul></div>
@@ -241,12 +253,14 @@ function renderLanding(api) {
     <div class="v4-land-fade" aria-hidden="true"></div>
     <img class="v4-land-logo" src="${A('assets/v4/logo-wordmark.svg')}" alt="Alva">
     <div class="v4-land-copy"><div class="v4-copy-holder" aria-live="polite"></div>
-      <div class="v4-prog" role="tablist" aria-label="Steps">${LANDING.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1} of 3" data-seg="${i}"><i><b></b></i></button>`).join('')}</div></div>
+      <div class="v4-prog" role="tablist" aria-label="Steps">${LANDING.map((_, i) => `<button type="button" role="tab" aria-label="Step ${i + 1} of ${LANDING.length}" data-seg="${i}"><i><b></b></i></button>`).join('')}</div></div>
     <footer class="v4-land-dock"><button class="setup-next v4-next" type="button">Get started</button></footer>`;
   const stage = root.querySelector('.v4-stage');
   const n1 = root.querySelector('.v4-n1'), g3a = root.querySelector('.v4-g3a'), board = root.querySelector('.v4-board');
   const page = n1.querySelector('.v4-tpage'), retWrap = n1.querySelector('.v4-tp-ret');
-  const ovTitle = n1.querySelector('.v4-ov-title'), ovCard = n1.querySelector('.v4-ov-card'), ovItems = [...ovCard.querySelectorAll('.v4-ov-date, .v4-ostance, li')];
+  const sigTitle = n1.querySelector('.v4-ov-title.is-sig'), sigView = n1.querySelector('.v4-sig-view'), sigList = n1.querySelector('.v4-sig-list');
+  const sigCards = [...sigList.children];
+  const ovTitle = n1.querySelector('.v4-ov-title:not(.is-sig)'), ovCard = n1.querySelector('.v4-ov-card'), ovItems = [...ovCard.querySelectorAll('.v4-ov-date, .v4-ostance, li')];
   // Overview bullets: words wrapped so the skeleton can hand over one visual line at a time.
   ovCard.querySelectorAll('li').forEach(li => { li.innerHTML = li.textContent.trim().split(/\s+/).map(w => `<span class="v4-ow">${esc(w)}</span>`).join(' '); });
   const skClear = () => { ovCard.getAnimations().forEach(x => x.cancel()); };
@@ -298,18 +312,22 @@ function renderLanding(api) {
   // how far its return block has opened (0…1) and its scale (from its top centre). The Overview
   // title and card follow 24 / 12 under the card's scaled foot.
   const RET_H = 110, AREA = [104, 584], LIST_S = 1, OV_FOOT = 520;
+  const SIG_PAD = 8, SIG_DRIFT = 200;   // the signals block starts 8 above the cards (room for the shadow); in step 2 the page keeps scrolling 200 more, the signals pushing the title and card up
+  const sigAt = y => { sigList.style.transform = y ? `translateY(${y}px)` : ''; };
   let cardTop = 0, cardScale = 1;
   const place = (top, ret = 1, sc = 1) => {
     cardTop = top; cardScale = sc;
     retWrap.style.height = `${RET_H * ret}px`;
     page.style.transform = `translateY(${top}px) scale(${sc})`;
     const titleY = top + page.offsetHeight * sc + 24;
-    ovTitle.style.top = `${titleY}px`; ovCard.style.top = `${titleY + 38}px`;
+    ovTitle.style.top = sigTitle.style.top = `${titleY}px`; ovCard.style.top = `${titleY + 38}px`;
+    sigView.style.top = `${titleY + 38 - SIG_PAD}px`;
   };
   // Centred in the animation area, but never above y 112 (8 under the logo): a card taller than
   // the area runs into the stage foot fade instead.
   const centred = ret => { place(0, ret); return Math.max(AREA[0] + 8, Math.round((AREA[0] + AREA[1]) / 2 - page.offsetHeight / 2)); };
   const ovVisible = on => [ovTitle, ovCard].forEach(e => { e.style.opacity = on ? '' : '0'; e.style.transform = ''; });
+  const sigVisible = on => { [sigTitle, sigView].forEach(e => { e.style.opacity = on ? '' : '0'; }); sigCards.forEach(c => { c.style.cssText = ''; }); sigAt(0); };
   // Stage 2 end: shrunk, scrolled so the whole Overview card sits above the stage foot (y 520).
   const n2Top = () => OV_FOOT - ovCard.offsetHeight - 38 - 24 - page.offsetHeight * LIST_S;
   const stageBlur = stage.querySelector('.v4-stage-blur');
@@ -326,15 +344,16 @@ function renderLanding(api) {
     running().forEach(a => a.cancel());
     board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
     num.textContent = '+12.4%'; chartAt(SEG);
-    if (index === 0) { show1(n1); ovVisible(false); place(centred(1), 1); stageGrey(1); }
-    else if (index === 1) { show1(n1); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
+    if (index === 0) { show1(n1); ovVisible(false); sigVisible(false); place(centred(1), 1); stageGrey(1); }
+    else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - SIG_DRIFT, 1, LIST_S); stageGrey(1); }
+    else if (index === 2) { show1(n1); sigVisible(false); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
     else { show1(board); stageGrey(1); }
   }
 
   // 1 · The thesis card comes in, centred (N1a); then the return opens under the author row,
   //     the card staying centred, and grows point by point while the number follows (N1b).
   async function playP1(t) {
-    show1(n1); ovVisible(false); stageGrey(1);
+    show1(n1); ovVisible(false); sigVisible(false); stageGrey(1);
     num.textContent = '+0.0%'; chartAt(0);
     const y0 = centred(0), y1 = centred(1); place(y0, 0);
     if (api.reduced()) return settle(0);
@@ -346,7 +365,7 @@ function renderLanding(api) {
       { opacity: 1, offset: .35 },
       { opacity: 1, filter: 'blur(0px)', transformOrigin: '50% 50%', transform: `translateY(${y0}px) ${PERSP} rotateX(0deg) scale(1)` }
     ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
-    await sleep(1900); if (!valid(t)) return;   // card lands at ~1.5s; a short beat, then the return
+    await sleep(1150); if (!valid(t)) return;   // the return comes while the card is still settling (it lands at ~1.5s)
     // The return pops open: quick, overshooting a little and springing back.
     const SPRING = 'linear(0, .25 9%, .62 20%, .93 33%, 1.07 44%, 1.1 52%, 1.06 62%, 1.01 74%, .995 86%, 1)';
     const spring = k => { const c1 = 2.2, c3 = c1 + 1, x = k - 1; return 1 + c3 * x ** 3 + c1 * x ** 2; };   // back-out
@@ -355,7 +374,7 @@ function renderLanding(api) {
     const open = tween(480, k => spring(k), k => place(y0 + (y1 - y0) * k, Math.max(0, k)), () => valid(t));
     await sleep(180); if (!valid(t)) return;
     const FINAL = 12.4, toPct = v => v / RV[SEG] * FINAL;
-    await tween(2200, easeInOut, k => {
+    await tween(1500, easeInOut, k => {
       const p = SEG * k; chartAt(p);
       const v = toPct(retValue(Math.max(.0001, p)));
       num.textContent = `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
@@ -365,35 +384,71 @@ function renderLanding(api) {
     num.textContent = '+12.4%'; chartAt(SEG);
   }
 
-  // 2 · The card (already a card) scrolls up; the Overview title and card follow it with a
-  //     time lag each, and the Overview's lines fill in as it arrives — the whole card in view.
+  // 2 · Signals: the card scrolls up; the Signals title and then each signal card follow it with
+  //     a time lag, the cards rising in one after another; then the whole page keeps scrolling
+  //     slowly, the signals pushing the title and the card up and away.
   async function playP2(t) {
     if (api.reduced()) return settle(1);
-    show1(n1); stageGrey(1);
-    const y1 = centred(1); place(y1, 1); ovVisible(true);
-    const t0 = parseFloat(ovTitle.style.top), c0 = parseFloat(ovCard.style.top);
+    show1(n1); stageGrey(1); ovVisible(false);
+    const y1 = centred(1); place(y1, 1); sigVisible(true);
+    const t0 = parseFloat(sigTitle.style.top), v0 = parseFloat(sigView.style.top);
     const y2 = n2Top(), D = y2 - y1;
-    const MOVE = 1500, LAG = [0, 120, 240];               // card, title, Overview card
-    typeReveal(600);                                     // the Overview types itself in, line by line, growing as it goes
+    const MOVE = 1300, LAG = [0, 110, 200];               // card, title, signals
+    sigCards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 260 + i * 150, easing: SOFT_OUT, fill: 'backwards' }));
     const at = (ms, lag) => easeInOutSoft(Math.min(1, Math.max(0, (ms - lag) / MOVE)));
     await tween(MOVE + LAG[2], u => u, u => {
       const ms = u * (MOVE + LAG[2]);
       page.style.transform = `translateY(${y1 + D * at(ms, LAG[0])}px) scale(1)`;
-      ovTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
-      ovCard.style.top = `${c0 + D * at(ms, LAG[2])}px`;
+      sigTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
+      sigView.style.top = `${v0 + D * at(ms, LAG[2])}px`;
     }, () => valid(t));
     if (!valid(t)) return;
     place(y2, 1);
+    // The page reads on: the signals keep coming up, pushing the Signals title and the card off the top.
+    await tween(2600, easeInOutSoft, k => place(y2 - SIG_DRIFT * k, 1), () => valid(t));
   }
 
-  // 3 · One fast run with blur: the card + Overview give way to the thesis list and then the
-  //     Leaderboard, all at the same speed; the stage turns grey; ranks count down to #1.
+  // 3 · Signals → Overview, in one movement: the page scrolls back down (the Overview ends with the
+  //     whole card in view) while the signal cards converge into the top slot — folding down to
+  //     one line, blurring and fading — and the Overview comes out of the same blur in their place
+  //     with a brand-teal glow, already typing itself in, line by line, growing as it goes.
   async function playP3(t) {
     if (api.reduced()) return settle(2);
-    settle(1); stageGrey(1);
+    settle(1);
+    const yA = n2Top() - SIG_DRIFT, yB = n2Top(), MERGE = 950;
+    ovVisible(true);
+    sigTitle.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: SOFT, fill: 'forwards' });
+    ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 200, easing: SOFT_OUT, fill: 'backwards' });
+    sigCards.forEach((c, i) => {
+      const dy = SIG_PAD - c.offsetTop;                    // to the top slot, where the Overview card sits
+      c.style.position = 'relative'; c.style.zIndex = String(10 - i);
+      c.animate([
+        { transform: 'none', opacity: 1, filter: 'blur(0px)', clipPath: 'inset(0 0 0 0 round 12px)' },
+        { offset: .45, filter: 'blur(3px)' },
+        { transform: `translateY(${dy}px) scale(${(1 - .02 * i).toFixed(3)}, .92)`, opacity: 0, filter: 'blur(8px)', clipPath: 'inset(0 0 calc(100% - 52px) 0 round 12px)' }
+      ], { duration: MERGE, delay: i * 40, easing: SOFT, fill: 'forwards' });
+    });
+    ovCard.animate([{ opacity: 0, filter: 'blur(8px)', transform: 'scale(.97)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 620, delay: 260, easing: SOFT_OUT, fill: 'backwards' });
+    ovCard.animate([
+      { boxShadow: '0 0 0 0 rgba(73,163,166,0)' },
+      { boxShadow: '0 0 0 6px rgba(73,163,166,.28)', offset: .35 },
+      { boxShadow: '0 0 0 12px rgba(73,163,166,0)' }
+    ], { duration: 900, delay: 380, easing: 'ease-out' });
+    typeReveal(480, 210, 18, 170);                        // typing starts inside the merge
+    await tween(MERGE, easeInOutSoft, k => place(yA + (yB - yA) * k, 1), () => valid(t));
+    if (!valid(t)) return;
+    place(yB, 1);
+    sigView.style.opacity = '0'; sigTitle.style.opacity = '0';
+  }
+
+  // 4 · One fast run with blur: the card + Overview give way to the thesis list and then the
+  //     Leaderboard, all at the same speed; the stage turns grey; ranks count down to #1.
+  async function playP4(t) {
+    if (api.reduced()) return settle(3);
+    settle(2); stageGrey(1);
     g3a.hidden = false; board.hidden = false;
     const restY = listRest();
-    const RUN = 2800, TRAVEL = 3800;
+    const RUN = 2300, TRAVEL = 3800;
     const boardCol = board.querySelector('.v4-col');
     const A = .2, B = .38;                              // speed-up ends / a long, soft slow-down starts
     const vmax = 1 / (A / 3 + (B - A) + (1 - B) / 4);
@@ -457,7 +512,7 @@ function renderLanding(api) {
       copyIndex = index; copySwap(holder, LANDING[index].title, LANDING[index].text, dir);
     }
     timer = setTimeout(() => { if (valid(t)) show((index + 1) % LANDING.length); }, SEGMENTS[index]);
-    await [playP1, playP2, playP3][index](t);
+    await [playP1, playP2, playP3, playP4][index](t);
   }
   // Get started is the way in (log in); there is no Next or Skip.
   // For now the demo only shows the Landing motion: Get started does nothing.
@@ -481,7 +536,7 @@ function renderLanding(api) {
   };
   root.cleanup = () => { alive = false; token++; clearTimeout(timer); };
   // Before start: the thesis page waits, hidden, for the opening.
-  show1(n1); ovVisible(false); page.style.opacity = '0';   // revealed by the first show()
+  show1(n1); ovVisible(false); sigVisible(false); page.style.opacity = '0';   // revealed by the first show()
   if (api.reduced()) queueMicrotask(() => settle(0));
   return root;
 }

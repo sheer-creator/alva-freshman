@@ -467,3 +467,20 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 
 /* Overview: clips while it grows line by line in step 2. */
 .v4-landing .v4-ov-card{overflow:hidden}
+
+/* Step 2 · Signals feed — as Figma N2 (Signal / Thesis Detail in a card): the card is white with a
+   3% black wash, 16 inside, 12 between the quote and Alva's take; the quote block is white, r8, 12
+   inside, 8 between rows; Alva's take 14/22 with 4 above. */
+.v4-sig-view{position:absolute;left:0;width:393px;height:1200px;overflow:visible;padding-top:8px;box-sizing:border-box}
+.v4-sig-list{display:flex;flex-direction:column;gap:12px;padding:0 16px}
+.v4-sig-card{display:flex;flex-direction:column;gap:12px;padding:16px;background:linear-gradient(rgba(0,0,0,.03),rgba(0,0,0,.03)),var(--bg-container);border:.5px solid rgba(0,0,0,.12);border-radius:12px;transform-origin:50% 0}
+.v4-sig-card .v4-dsig-quote{gap:8px;padding:12px;border-radius:8px;background:var(--bg-container)}
+.v4-sig-card .v4-dsig-copy strong{color:rgba(0,0,0,.9)}
+.v4-sig-card .v4-dsig-copy span,.v4-sig-card .v4-dsig-id time{color:rgba(0,0,0,.5)}
+.v4-sig-card .v4-dsig-quote p{color:rgba(0,0,0,.9)}
+.v4-sig-card .v4-alva-para{margin:0;padding:4px 0 0;font-size:14px;line-height:22px;color:rgba(0,0,0,.9)}
+.v4-sig-logo,.v4-sig-ini{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:.5px solid #fff}
+.v4-sig-logo{background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08)}
+.v4-sig-logo img{width:20px;height:20px}
+.v4-sig-ini{font-style:normal;font-size:11px;line-height:1;font-weight:500;color:#fff;background:#283a5c}
+.v4-sig-card:nth-child(4) .v4-sig-ini{background:#6b7380}
