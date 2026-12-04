@@ -83,7 +83,7 @@ html[data-theme='dark']{--v4-g02:rgba(255,255,255,.06);--v4-br7:rgba(255,255,255
 .v4-ret-num{display:block;padding:0 16px;font-size:24px;line-height:34px;font-weight:500;color:var(--m3);font-variant-numeric:tabular-nums}
 .v4-ret-chart{height:40px;padding:0 16px;color:var(--m3)}
 .v4-vchart{display:block;width:100%;height:40px;overflow:visible}
-.v4-dot-earlier{fill:var(--bg-container);stroke:currentColor;stroke-width:1.2}
+.v4-dot-earlier{fill:var(--bg-container);stroke:currentColor;stroke-width:1.5}
 .v4-dot-latest,.v4-dot-now{fill:currentColor}
 .v4-axis{display:flex;justify-content:space-between;padding:0 16px;font-size:12px;line-height:20px;color:var(--n5)}
 .v4-upd{display:flex;gap:12px;padding:0 16px}
@@ -566,3 +566,39 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 /* 12-01 · real photos and screenshots in the signal media (cover-fit); the video's play button is drawn here */
 .v4-sig-media img{object-fit:cover}
 .v4-sig-media.is-video::before{content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M11 8.5v11l9-5.5z' fill='%23111'/%3E%3C/svg%3E") center/28px no-repeat;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:1}
+
+/* 12-04 · step 1: the update under the return, styled as the live thesis page's timeline (alva.ai/thesis/36291):
+   rail 24 (dot 14 m1 20% + 6 m1, line 0.5 l3) · 8 · content (date 12/20 n5 + Latest m2 pill, ticker, body 14/22, source n7 underlined).
+   A new update comes in on top and pushes the old one down and out of the card. */
+.v4-tl{position:relative;list-style:none;margin:0;padding:0;width:100%;overflow:hidden}
+.v4-tl-item{position:relative;display:flex;gap:8px;overflow:hidden}
+.v4-tl-c{transform-origin:0 0}
+.v4-tl-item[hidden]{display:none}
+.v4-tl-rail{position:relative;display:flex;flex-direction:column;align-items:center;width:24px;flex:none;padding-top:3px;box-sizing:border-box}
+.v4-tl-dot{position:relative;z-index:1;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:rgba(73,163,166,.2)}
+.v4-tl-dot>i{width:6px;height:6px;border-radius:50%;background:var(--m1,#49a3a6)}
+.v4-tl-line{position:absolute;left:50%;top:18px;bottom:0;width:.5px;transform:translateX(-50%);background:rgba(0,0,0,.3)}
+.v4-tl-c{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:1;padding-bottom:20px}
+.v4-tl-head{display:flex;align-items:center;gap:8px;min-height:20px}
+.v4-tl-head time{font-size:12px;line-height:20px;color:var(--n5)}
+.v4-tl-latest{height:16px;padding:0 6px 1px;border-radius:8px;background:var(--m2,#2196f3);color:#fff;font-size:10px;line-height:16px;font-weight:500;box-sizing:border-box;transition:opacity .2s}
+.v4-tl-item:not(.is-latest) .v4-tl-latest{opacity:0}
+.v4-tl-c p{margin:0;font-size:14px;line-height:22px;color:var(--n9);overflow-wrap:break-word}
+.v4-tl-c p b{font-weight:500}
+.v4-tl-src{margin-top:4px;font-size:14px;line-height:22px;color:var(--n7);text-decoration:underline;text-decoration-color:var(--n5);text-underline-offset:2px}
+.v4-tp-ret .v4-ret-num,.v4-tp-ret .v4-ret-chart{transition:color .2s}
+.v4-tp-ret.is-down .v4-ret-num,.v4-tp-ret.is-down .v4-ret-chart{color:var(--m4)}
+
+/* 12-04 · real signals (thesis 36291): photo avatars, Mixed stance, a play mark on video media */
+.v4-sig-logo.is-photo{overflow:hidden;padding:0;background:none}
+.v4-sig-logo.is-photo img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.v4-sig-media img{object-fit:cover}
+.v4-sig-medias .v4-sig-media:only-child{width:128px;height:72px}
+.v4-sig-play{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(0,0,0,.55)}
+.v4-sig-play::after{content:"";position:absolute;left:9px;top:7px;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent #fff}
+.v4-sig-mini.is-mixed{background:rgba(230,169,26,.1);color:var(--v4-m5)}
+
+/* 12-04: an update that is no longer the latest: its node steps down to a plain dot (no halo), like the page's earlier updates */
+.v4-tl-dot,.v4-tl-dot>i{transition:background-color .3s,transform .3s}
+.v4-tl-item:not(.is-latest) .v4-tl-dot{background:transparent}
+.v4-tl-item:not(.is-latest) .v4-tl-dot>i{background:var(--n3,rgba(0,0,0,.3))}

@@ -47,7 +47,7 @@ const IMG = {
   chartGoogl: A('../assets/feed-real-googl.png'), chartMsft: A('../assets/feed-real-msft.png'), chartAmzn: A('../assets/feed-real-amzn.png'),
   alva: A('assets/alva-source-12646-154584.svg'),
   stewie: A('../assets/feed-source-gavin-baker.png'), matt: A('../assets/social-matt-bryson.png'), semi: A('../assets/social-semianalysis.png'),
-  jamie: A('assets/v4/avatar-jamie.png'), mickie: A('assets/v4/avatar-mickie.png'),
+  jamie: A('assets/v4/avatar-jamie.png'), mickie: A('assets/v4/avatar-mickie.png'), clara: A('assets/v4/avatar-clara.png'),
 };
 const IC = name => A(`assets/v4/icons/${name}.svg`);
 const ICON = {
@@ -110,6 +110,7 @@ function stageSignal(s, avatar) {
     <p class="v4-alva-para"><span class="v4-stance">${alvaMark()}<em class="${tag}">${esc(s.stance)}</em></span>${esc(s.analysis)}</p>
   </article>`;
 }
+const tw = text => String(text).trim().split(/\s+/).map(w => `<span class="v4-tw">${esc(w)}</span>`).join(' ');   // words, so an update can show one line at a time
 const alvaMark = () => `<span class="v4-stance-alva"><img src="${IMG.alva}" alt="Alva"></span>`;
 
 // In-out with a long, soft stop: speed rises as t² for the first 30%, then falls as (1 − x)³.
@@ -139,6 +140,17 @@ function copySwap(holder, title, text, dir = 1) {
   ], { duration: 620, delay: 90 + i * 80, easing: EASE, fill: 'backwards' }));
 }
 
+// Monotone cubic (Fritsch–Carlson) through (xs, ys): smooth, never overshoots, never goes back.
+function monotone(xs, ys) {
+  const n = xs.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (xs[i + 1] - xs[i - 1]) / ((2 * xs[i + 1] - xs[i] - xs[i - 1]) / d[i - 1] + (xs[i + 1] + xs[i] - 2 * xs[i - 1]) / d[i]);
+  return x => { let i = 0; while (i < n - 2 && x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], t = Math.max(0, Math.min(1, (x - xs[i]) / h)), t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1]; };
+}
+
 function tween(duration, ease, step, alive = () => true) {
   return new Promise(resolve => {
     const start = performance.now();
@@ -160,14 +172,15 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [4700, 5200, 5100, 4800];   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
+const SEGMENTS = [8800, 5200, 5100, 4800];   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
+// was [4700, …]   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
 // Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
 // step 3 sums the same four up as the Overview.
-const LAND_SIGNALS = [   // 12-01: every signal carries real media (photos, a video still), two shown and "+N" for the rest
-  { av: 'AMD', name: 'Market data', role: 'Price & volume', time: 'Nov 14, 16:00', quote: 'AMD closed above its July pullback high on volume 1.6× its 50-day average.', link: 'nasdaq.com', stance: 'Supports', analysis: 'More buyers are joining the move.', media: [{ src: 'assets/v4/signal/sig-desk.jpg' }, { src: 'assets/v4/signal/sig-power.jpg' }], more: 2 },
-  { av: 'MS', name: 'Analyst note', role: 'Semiconductor research', time: 'Nov 17, 08:15', quote: 'A Morgan Stanley note flags MI450 supply limits through mid-2027.', link: 'x.com', stance: 'Challenges', analysis: 'Tight supply could slow the ramp.', media: [{ src: 'assets/v4/signal/sig-wafer.jpg' }, { src: 'assets/v4/signal/sig-hbm.jpg' }], more: 1 },
-  { av: 'AMD', name: 'AMD Financial Analyst Day', role: 'Company event', time: 'Nov 11, 13:30', quote: 'AMD raised its 2027 data-center GPU revenue outlook at its analyst day.', link: 'ir.amd.com', stance: 'Supports', analysis: 'Guidance backs your idea.', media: [{ src: 'assets/v4/signal/sig-keynote.jpg', video: '2:14' }, { src: 'assets/v4/signal/sig-package.jpg' }], more: 3 },
-  { av: 'PE', name: 'Valuation', role: 'Earnings multiples', time: 'Nov 18, 09:00', quote: 'AMD trades at 38× forward earnings, above its 5-year average of 31×.', link: 'nasdaq.com', stance: 'Challenges', analysis: 'Little room for error at 38×.', media: [{ src: 'assets/v4/signal/sig-coins.jpg' }, { src: 'assets/v4/signal/sig-city.jpg' }], more: 2 },
+const LAND_SIGNALS = [   // 12-04: the four latest real signals of alva.ai/thesis/36291 (Signals tab, Dec 4), media and avatars from the page
+  { photo: "assets/v4/signal36291/fireside.jpg", name: "Fireside Alpha", role: "Business, Technology and Investing Interview Digest", time: "4 Dec, 08:06", quote: "SpaceX's $50 billion Arizona data center: ... According to Seiden, the SpaceX project would: • Bring $50 billion in investment to rural Cochise County ... But Arizona Attorney General Kris Mayes is calling for independent reviews of the project", link: "x.com", stance: "Mixed", analysis: "If built, the campus would expand the compute capacity SpaceX could bring to a Tesla merger. The review request could slow that buildout.", media: [{ src: "assets/v4/signal36291/vid-az.jpg", video: "1:19" }] },
+  { photo: "assets/v4/signal36291/fireside.jpg", name: "Fireside Alpha", role: "Business, Technology and Investing Interview Digest", time: "4 Dec, 06:33", quote: "Musk: \"Yeah. I would say, I would be shocked if unsupervised FSD doesn't work everywhere on earth next year.\"", link: "x.com", stance: "Supports", analysis: "If the software performs as forecast, Tesla could pursue robotaxi service in more markets as local regulators authorize it.", media: [{ src: "assets/v4/signal36291/vid-musk.jpg", video: "" }] },
+  { photo: "assets/v4/signal36291/dowjones.jpg", name: "Dow Jones", role: "Real-Time Financial News Wire", time: "4 Dec, 06:01", quote: "U.S. regulators last week gave SpaceX approval to send a million satellites into orbit by 2040 to help build data centers in space. ... The European space industry has a long way to go before it rivals SpaceX.", link: "msn.com", stance: "Supports", analysis: "The authorization removes a regulatory hurdle for the orbital compute capacity SpaceX could bring to a combined AI business with Tesla." },
+  { photo: "assets/v4/signal36291/firstsquawk.jpg", name: "First Squawk", role: "Financial Audio News Service", time: "4 Dec, 05:49", quote: "Tesla CEO Musk: Will probably get full self-driving approval in EU and China this month", link: "x.com", stance: "Supports", analysis: "If regulators approve on that schedule, Tesla could expand access to its driving software in the EU sooner than Musk’s earlier first-quarter 2027 timeline." },
 ];
 const BOARD = [
   { name: 'Mickie', avatar: IMG.mickie, title: 'Nvidia Could Be Cisco 2000: Great Business, Poor Stock', tickers: [['NVDA', 'down']], ret: '+17.8%' },
@@ -191,6 +204,18 @@ const BOARD = [
   { name: 'kevin_w', title: 'Datacenter GPUs stay supply-bound', tickers: [['NVDA', 'up']], ret: '+3.2%' },
   { name: 'ttrader', title: 'AMD takes share in server CPUs', tickers: [['AMD', 'up']], ret: '+2.9%' },
 ];  // sample rows for the demo
+// Step 1 · 12-04: the real thesis alva.ai/thesis/36291 (Clara White, TSLA), all four of its updates and its return series
+// as the page served them on Dec 4 (detailReturn.series, 120 points, % ; the publish point Jul 23 = 0 added in front).
+// Each update is a node on the line: UPD_AT = the last point at or before its publishedAt.
+const LAND_UPDATES = [   // oldest first
+  { date: "24 Jul, 00:00", lead: "I'm buying TSLA at $320 because I think autonomy ends up worth more than the car business.", text: "The stock fell 15% after Q2 on worries about how much they're spending, but revenue beat at $28.2B vs $26.4B. Where FSD is approved, a very high share of buyers take it. I'm fine paying for the spending now to own the robotaxi business later.", source: "Tesla Q2 2026 results" },
+  { date: "23 Oct, 00:00", lead: "I'm staying in TSLA after Q3 because demand looks stronger than the headline numbers.", text: "Revenue was in line at $28.1B, but the order backlog is the biggest in four years and deliveries are limited by how fast they can build cars. Cybercabs are already running in Austin, which tells me robotaxi revenue isn't that far off.", source: "Tesla Q3 2026 results" },
+  { date: "7 Nov, 00:00", lead: "I added to TSLA after they decided to end Cybertruck production and build Cybercabs on that line.", text: "The truck never sold the way they planned, and I'd rather that factory make robotaxis. The stock is down about 15% from late October with the AI selloff, so I took the chance to buy more.", source: "Tesla ends Cybertruck production for Cybercab" },
+  { date: "1 Dec, 00:00", lead: "I'm holding TSLA at its highest price since I bought, now that SpaceX merger talks are out.", text: "I think putting Tesla's cars, chips and robotaxis together with SpaceX's launch and compute business makes it a much bigger AI company. CLSA moved its target to $520. I'm up about 30% and not selling.", source: "SpaceX merger talk; CLSA upgrade" },
+];
+const RET_SERIES = [0, -0.33, -3.64, -4.89, -6.06, -5.71, -6.93, -4.84, -5.25, -3.39, -0.55, -0.12, -0.97, -1.52, -1.02, 1.15, 2.03, 2.27, 0.43, 0.73, 5.15, 4.34, 5.7, 4.69, 3.5, 7.82, 6.52, 7.44, 11.84, 9.7, 8.12, 6.09, 6.96, 9.14, 7.35, 6.81, 10.51, 9.47, 9.79, 17.91, 13.6, 8.88, 12.42, 13.11, 13, 12.41, 12.37, 11.88, 9.58, 11.62, 11.71, 12.83, 11.84, 13.73, 16.14, 17.09, 17, 16, 17.47, 14.79, 10.59, 9.01, 7.98, 9.87, 9.34, 14.65, 16.8, 17.31, 16.32, 16.3, 14.6, 16.85, 17.05, 15.47, 15.46, 12.72, 11.21, 11.79, 9.02, 13.33, 15.39, 16.86, 16.28, 18.04, 14.64, 21.32, 22.07, 25.8, 23.71, 24.41, 23.63, 24.18, 24.61, 22.91, 16.76, 18.48, 8.15, 10.45, 16.28, 15.81, 16.89, 21.03, 22.32, 20.2, 19.23, 16.75, 17.19, 18.3, 16.04, 13.22, 7.93, 20.22, 18.52, 18.78, 19.07, 25.1, 27.26, 28.88, 28.79, 30.07, 30.28];
+const UPD_AT = [0, 83, 96, 115];
+const RET_FINAL = '+30.3%';
 const CARD_TOP = 131;   // stage cards start here (Figma: x 24, y 131, w 345)
 const SIGNALS_Y = 195;  // the thesis page scrolled down: Signals title at y 195
 const LIST_SCALE = .88;  // G3a · the list the card folds back into
@@ -203,25 +228,36 @@ function renderLanding(api) {
   // updates hollow, latest filled, Now dot at the end. retSvg(p) draws the series as it was
   // after p segments of time (0 < p ≤ 6): only the points so far, always spread across the full
   // width and fitted to the full height, the newest one moving in as the Now dot.
-  const RX = [0, 16.98, 31.83, 48.81, 63.93, 80.9, 100], RY = [34.6, 31.2, 31.9, 21.2, 24.2, 15.8, 7.5], RW0 = 361;
-  const RV = RY.map(y => RY[0] - y), TOP = Math.min(...RY), BOT = Math.max(...RY), SEG = RX.length - 1;
+  const RV = RET_SERIES, SEG = RV.length - 1, TOP = 7.5, BOT = 34.6, RW0 = 361;
   const retValue = p => { const i = Math.min(SEG - 1, Math.floor(p)), f = p - i; return RV[i] + (RV[i + 1] - RV[i]) * f; };
-  function retSvg(p, RW = RW0) {   // RW: the drawn width — the chart's real width, so its dots stay round wherever it is stretched (PC: 560)
-    p = Math.max(.02, Math.min(SEG, p));
+  // 12-04: retSvg(p) draws the return up to day p (0…SEG): always spread across the full width and fitted to the
+  // height (with at least 8 points of range, so the first small slip reads as small), one node per update reached —
+  // the latest filled, earlier ones hollow — and the Now dot at the head.
+  function retSvg(p, RW = RW0, pulse = 0) {   // pulse 0…1: the newest node just appeared (grows big with a halo, then settles)   // RW: the drawn width — the chart's real width, so its dots stay round wherever it is stretched (PC: 560)
+    p = Math.max(.15, Math.min(SEG, p));
     const n = Math.floor(p + 1e-6), head = p - n > 1e-6;
-    const xsF = RX.map(x => x / 100);              // the real spacing, re-normalised to what is shown
-    const span = n >= SEG ? 1 : xsF[n] + (xsF[Math.min(SEG, n + 1)] - xsF[n]) * (p - n);
     const pts = [];
-    for (let i = 0; i <= n; i++) pts.push([xsF[i], RV[i]]);
-    if (head) pts.push([span, retValue(p)]);
-    const lo = Math.min(...pts.map(q => q[1])), hi = Math.max(...pts.map(q => q[1])), range = hi - lo || 1;
-    const P = pts.map(([x, v]) => [x / span * RW, hi === lo ? BOT : BOT - (v - lo) / range * (BOT - TOP)]);
-    const d = P.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(2)}`).join('');
-    const last = P.length - 1;
-    const dots = P.slice(1).map((q, j) => { const i = j + 1;
-      return i === last ? `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(2)}" r="3" class="v4-dot-now"/>`
-        : `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(2)}" r="2.5" class="${i === last - 1 ? 'v4-dot-latest' : 'v4-dot-earlier'}"/>`; }).join('');
-    return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${d}L${RW} 40L0 40Z" fill="url(#v4vc)"/><path class="v4-vchart-line" d="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/>${dots}`;
+    for (let i = 0; i <= n; i++) pts.push([i, RV[i]]);
+    if (head) pts.push([p, retValue(p)]);
+    let lo = Math.min(0, ...pts.map(q => q[1])), hi = Math.max(0, ...pts.map(q => q[1]));
+    if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4; }
+    const X = x => x / p * RW, Y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
+    const d = pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(2)}`).join('');
+    const reached = UPD_AT.filter(u => u <= p + 1e-6);
+    // 12-04 (10): a new node arrives as a big pale disc (r 11, 20%) that shrinks faster and faster (ease-in) into the
+    // small node while its colour deepens to full.
+    // 12-04 (12): quicker — it starts bigger (r 16) and fully transparent, snaps down (ease-in) while it fills in,
+    // undershoots to r 1.6 and springs back to the node's 2.5.
+    const q = pulse > 0 ? Math.min(1, pulse) : 1, NODE_R = 4.5;   // 12-04: nodes r 4.5 (was 2.5, too small; 3.5 still not enough)
+    // 12-04 (14): a spring, not a scripted curve — the disc (r 14) starts at rest, picks up speed on its own as it
+    // shrinks, dips just below the node and springs back (damping 0.72: a light bounce).
+    const popR = x => { const Z = .72, W = 15, T = x * .56, wd = W * Math.sqrt(1 - Z * Z);
+      return NODE_R + (16 - NODE_R) * Math.exp(-Z * W * T) * (Math.cos(wd * T) + Z / Math.sqrt(1 - Z * Z) * Math.sin(wd * T)); };
+    const dots = reached.map((u, j) => { const last = j === reached.length - 1, cx = X(u).toFixed(1), cy = Y(RV[u]).toFixed(2);
+      return last && q < 1 ? `<circle cx="${cx}" cy="${cy}" r="${popR(q).toFixed(2)}" fill="currentColor" opacity="${Math.min(1, q / .4).toFixed(3)}"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="${NODE_R}" class="${last ? 'v4-dot-latest' : 'v4-dot-earlier'}"/>`; }).join('');
+    const hp = pts[pts.length - 1];
+    return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${d}L${X(hp[0]).toFixed(1)} 40L0 40Z" fill="url(#v4vc)"/><path class="v4-vchart-line" d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${dots}`;   // 12-04: no Now dot — only the latest update's node is solid
   }
   const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW0} 40" width="${RW0}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
   const stance = k => `<span class="v4-ostance is-${k.toLowerCase()}"><i><img src="${IMG.alva}" alt=""></i><b>${k}</b></span>`;
@@ -229,28 +265,27 @@ function renderLanding(api) {
     <div class="v4-stage" aria-hidden="true">
       <div class="v4-layer v4-n1">
         <div class="v4-tpage">
-          <div class="v4-tp-author"><div class="v4-id">${P.gavin.avatar}<div class="v4-id-copy"><strong>Gavin Baker</strong><span>Managing Partner &amp; CIO, Atreides</span></div><time>Jul 13</time></div></div>
-          <div class="v4-tp-ret"><div class="v4-ret-top"><b class="v4-ret-num">+12.4%</b><div class="v4-ret-chart">${returnLine}</div><div class="v4-axis"><span>24 Sep</span><span>Now</span></div></div></div>
-          <div class="v4-tp-c">${chip('GOOGL', 'up')}
-            <p class="v4-body">Cheaper models would increase the return on AI spending and drive more token demand, redistributing margin dollars toward AI infrastructure providers. [1]</p>
-            <div class="v4-video"><img src="${A('assets/v4/poster-imf.jpg')}" alt=""><i></i><span class="v4-play"><img src="${A('assets/v4/icons/play-f.svg')}" alt=""></span></div></div>
+          <div class="v4-tp-author"><div class="v4-id">${avatarImg(IMG.clara)}<div class="v4-id-copy"><strong>Clara White</strong><span>@clarawhitmore</span></div><time>Nov 30</time></div></div>
+          <div class="v4-tp-ret"><div class="v4-ret-top"><b class="v4-ret-num">${RET_FINAL}</b><div class="v4-ret-chart">${returnLine}</div><div class="v4-axis"><span>Jul 24</span><span>Now</span></div></div></div>
+          <div class="v4-tp-c">
+            <ol class="v4-tl">${LAND_UPDATES.map((u, i) => `<li class="v4-tl-item" data-u="${i}"><span class="v4-tl-rail"><i class="v4-tl-dot"><i></i></i><i class="v4-tl-line"></i></span><div class="v4-tl-c"><div class="v4-tl-head"><time>${u.date}</time><span class="v4-tl-latest">Latest</span></div>${chip('TSLA', 'up')}<p><b>${tw(u.lead)}</b> ${tw(u.text)}</p><span class="v4-tl-src">${esc(u.source)}</span></div></li>`).reverse().join('')}</ol></div>
         </div>
         <h2 class="v4-ov-title is-sig">Signals</h2>
-        <div class="v4-think" aria-hidden="true">${alvaMark()}<span class="v4-think-text">Reading 4 signals</span></div>
+        <div class="v4-think" aria-hidden="true">${alvaMark()}<span class="v4-think-text">Reading 20+ signals</span></div>
         <canvas class="v4-matrix" aria-hidden="true"></canvas>
-        <div class="v4-sig-view"><div class="v4-sig-list">${LAND_SIGNALS.map(x => `<article class="v4-sig-card"><div class="v4-dsig-quote"><div class="v4-dsig-id">${x.av === 'AMD' ? `<span class="v4-sig-logo"><img src="${LOGO.AMD}" alt=""></span>` : `<i class="v4-sig-ini">${x.av}</i>`}<div class="v4-dsig-copy"><strong>${esc(x.name)}</strong><span>${esc(x.role)}</span></div><time>${esc(x.time)}</time><em class="v4-sig-mini is-${x.stance.toLowerCase()}">${x.stance}</em></div><p>${esc(x.quote)} <a>${esc(x.link)}</a></p>${x.media ? `<span class="v4-sig-medias">${x.media.map((m, j) => `<span class="v4-sig-media${m.video ? ' is-video' : ''}"><img src="${A(m.src)}" alt="">${m.video ? `<i>${m.video}</i>` : ''}${x.more && j === x.media.length - 1 ? `<b>+${x.more}</b>` : ''}</span>`).join('')}</span>` : ''}</div>
+        <div class="v4-sig-view"><div class="v4-sig-list">${LAND_SIGNALS.map(x => `<article class="v4-sig-card"><div class="v4-dsig-quote"><div class="v4-dsig-id">${x.photo ? `<span class="v4-sig-logo is-photo"><img src="${A(x.photo)}" alt=""></span>` : x.av === 'AMD' ? `<span class="v4-sig-logo"><img src="${LOGO.AMD}" alt=""></span>` : `<i class="v4-sig-ini">${x.av}</i>`}<div class="v4-dsig-copy"><strong>${esc(x.name)}</strong><span>${esc(x.role)}</span></div><time>${esc(x.time)}</time><em class="v4-sig-mini is-${x.stance.toLowerCase()}">${x.stance}</em></div><p>${esc(x.quote)} <a>${esc(x.link)}</a></p>${x.media ? `<span class="v4-sig-medias">${x.media.map((m, j) => `<span class="v4-sig-media${m.video != null ? ' is-video' : ''}"><img src="${A(m.src)}" alt="">${m.video ? `<i>${m.video}</i>` : ''}${m.video != null ? '<span class="v4-sig-play"></span>' : ''}${x.more && j === x.media.length - 1 ? `<b>+${x.more}</b>` : ''}</span>`).join('')}</span>` : ''}</div>
           <p class="v4-alva-para"><span class="v4-stance">${alvaMark()}<em class="is-${x.stance.toLowerCase()}">${x.stance}</em></span>${esc(x.analysis)}</p></article>`).join('')}</div></div>
         <h2 class="v4-ov-title">Overview</h2>
-        <div class="v4-ov-card"><span class="v4-ov-date">Updated Nov 18</span>
-          <div class="v4-ov-group">${stance('Supports')}<ul><li>AMD is up 9.4% since publication as rising volume confirms the breakout.</li><li>Management raised its 2027 data-center GPU outlook at the analyst day.</li></ul></div>
-          <div class="v4-ov-group">${stance('Challenges')}<ul><li>Morgan Stanley flags MI450 supply limits through mid-2027.</li><li>The stock now trades at 38x forward earnings, above its 5-year average.</li></ul></div>
+        <div class="v4-ov-card"><span class="v4-ov-date">Updated Nov 26, 8:00 AM ET</span>
+          <div class="v4-ov-group">${stance('Supports')}<ul><li>Tesla: &gt;75% paid FSD sign-ups on North American deliveries; Italy provisional approval; supervised v15 rollout</li><li>Q3 revenue beat at $28.046B; FCF was $1.53B; capex guidance cut to $20B from $25B for 2026</li><li>Percoco values FSD/robotaxis at 6× EV; Seaport forecasts $3–4B robotaxi ARR by end-2027</li></ul></div>
+          <div class="v4-ov-group">${stance('Challenges')}<ul><li>EU discussion reportedly delayed to Dec 15; Korean FSD eligibility ~20%; earlier KFTC ad probe unresolved</li><li>Cybercab conversion may slip; €3B German plant planned ahead of 2029 output; Musk says AI4 costs doubled</li><li>NHTSA will assess a school-zone speeding petition; Cybercab certification outcome and margins not supplied</li></ul></div>
         </div>
       </div>
       <div class="v4-layer v4-g3a"><div class="v4-col">
         ${[P.sam, P.satya, P.gavin, P.sam, P.satya, P.gavin, P.sam, P.satya, P.gavin, P.sam, P.satya, P.gavin, P.sam, P.gavin].map(x => feedCard({ ...x, cls: 'v4-stage-card is-above' })).join('')}
         ${feedCard({ ...P.sam, cls: 'v4-stage-card is-above' })}
         ${feedCard({ ...P.satya, cls: 'v4-stage-card is-above' })}
-        ${feedCard({ ...P.gavin, cls: 'v4-stage-card is-focus' })}
+        ${feedCard({ name: 'Clara White', role: '@clarawhitmore', time: 'Nov 30', avatar: `${avatarImg(IMG.clara)}`, tickers: [['TSLA', 'up']], ret: { seed: 7, label: RET_FINAL }, body: `<b>${esc(LAND_UPDATES[LAND_UPDATES.length - 1].lead)}</b> ${esc(LAND_UPDATES[LAND_UPDATES.length - 1].text)}`, bookmarks: 68, cls: 'v4-stage-card is-focus' })}
         ${feedCard({ ...P.sam, cls: 'v4-stage-card is-below' })}
       </div></div>
       <div class="v4-layer v4-board"><div class="v4-col">
@@ -268,6 +303,13 @@ function renderLanding(api) {
   const stage = root.querySelector('.v4-stage');
   const n1 = root.querySelector('.v4-n1'), g3a = root.querySelector('.v4-g3a'), board = root.querySelector('.v4-board');
   const page = n1.querySelector('.v4-tpage'), retWrap = n1.querySelector('.v4-tp-ret');
+  const tlItems = [...n1.querySelectorAll('.v4-tl-item')].reverse();   // oldest first
+  // 12-04 (2): only the current update is shown (k = the latest by default); the card's height follows it.
+  const tlBox = n1.querySelector('.v4-tl');
+  const tlShow = (k = tlItems.length - 1) => { tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
+    tlItems.forEach((li, i) => { li.getAnimations().forEach(a => a.cancel()); li.hidden = i !== k; li.classList.toggle('is-out', false); li.classList.toggle('is-latest', i === k); }); };
+  const retTone = v => retWrap.classList.toggle('is-down', v < 0);
+  const pctText = v => { const r = Math.round(v * 10) / 10; return `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(1)}%`; };
   const sigTitle = n1.querySelector('.v4-ov-title.is-sig'), sigView = n1.querySelector('.v4-sig-view'), sigList = n1.querySelector('.v4-sig-list');
   const sigCards = [...sigList.children];
   const think = n1.querySelector('.v4-think'), thinkText = think.querySelector('.v4-think-text');
@@ -312,9 +354,9 @@ function renderLanding(api) {
   const num = root.querySelector('.v4-ret-num');
   // 12-01: drawn in the chart's own width (the viewBox follows it), not stretched from 361 — on PC the card is
   // 560 wide and a stretched viewBox flattened the dots into ovals.
-  const chartAt = p => { const svg = root.querySelector('.v4-vchart'), w = Math.round(svg.clientWidth) || RW0;
+  const chartAt = (p, pulse = 0) => { const svg = root.querySelector('.v4-vchart'), w = Math.round(svg.clientWidth) || RW0;
     if (svg.getAttribute('viewBox') !== `0 0 ${w} 40`) svg.setAttribute('viewBox', `0 0 ${w} 40`);
-    svg.innerHTML = retSvg(p, w); };
+    svg.innerHTML = retSvg(p, w, pulse); };
   const holder = root.querySelector('.v4-copy-holder'), next = root.querySelector('.v4-next');
   const bars = [...root.querySelectorAll('.v4-prog b')];
   let pageIndex = 0, token = 0, alive = true, timer = 0, copyIndex = 0;
@@ -352,6 +394,13 @@ function renderLanding(api) {
   };
   const sigAt = y => { sigList.style.transform = y ? `translateY(${y}px)` : ''; };
   let cardTop = 0, cardScale = 1;
+  // 12-04: steps 2 and 3 do not come to a dead stop: after their move the page keeps scrolling up slowly until the
+  // next step takes over; `carry` is how far it got, so the next step starts from there instead of jumping back.
+  let carry = 0;
+  const DRIFT = 32;   // px a second (12-04: 14 was too slow to see)
+  const drift = (t, y0, c0 = 0) => { carry = c0; const t0 = performance.now();
+    const f = now => { if (!valid(t)) return; carry = c0 + DRIFT * (now - t0) / 1000; place(y0 - carry, 1); requestAnimationFrame(f); };
+    requestAnimationFrame(f); };
   const place = (top, ret = 1, sc = 1) => {
     cardTop = top; cardScale = sc;
     retWrap.style.height = `${RET_H * ret}px`;
@@ -362,12 +411,26 @@ function renderLanding(api) {
   };
   // Centred in the animation area, but never above y 112 (8 under the logo): a card taller than
   // the area runs into the stage foot fade instead.
-  const centred = ret => { place(0, ret); return Math.max(AREA[0] + 8, Math.round((AREA[0] + AREA[1]) / 2 - page.offsetHeight / 2)); };
+  // 12-04: centred in the open space between the logo and the step ticks (where both show), else in the animation area.
+  const midY = () => { const logo = root.querySelector('.v4-land-logo'), prog = root.querySelector('.v4-prog');
+    if (logo && logo.offsetWidth && prog && prog.offsetWidth) { const rr = root.getBoundingClientRect(), k = root.offsetHeight / rr.height || 1;
+      return ((logo.getBoundingClientRect().bottom + prog.getBoundingClientRect().top) / 2 - rr.top) * k; }
+    return (AREA[0] + AREA[1]) / 2; };
+  // …but a tall card (the real updates run 6 lines) is lifted so its foot stays clear of the stage's bottom fade.
+  const stageFoot = () => { const rr = root.getBoundingClientRect(), k = root.offsetHeight / rr.height || 1; return (stage.getBoundingClientRect().bottom - rr.top) * k - 40; };
+  const centred = ret => { place(0, ret); const h = page.offsetHeight;
+    return Math.max(AREA[0] + 8, Math.round(Math.min(midY() - h / 2, stageFoot() - h))); };
   const ovVisible = on => [ovTitle, ovCard].forEach(e => { e.style.opacity = on ? '' : '0'; e.style.transform = ''; });
-  const thinkOff = () => { think.style.opacity = '0'; thinkText.textContent = 'Reading 4 signals'; matrix.style.opacity = '0'; ovCard.style.height = ''; [...ovCard.children].forEach(k => { k.style.opacity = ''; }); };
+  const thinkOff = () => { think.style.opacity = '0'; thinkText.textContent = 'Reading 20+ signals'; matrix.style.opacity = '0'; ovCard.style.height = ''; [...ovCard.children].forEach(k => { k.style.opacity = ''; }); };
   const sigVisible = on => { thinkOff(); [sigTitle, sigView].forEach(e => { e.style.opacity = on ? '' : '0'; }); sigCards.forEach(c => { c.style.cssText = ''; }); sigAt(0); };
   // Stage 2 end: shrunk, scrolled so the whole Overview card sits above the stage foot (y 520).
-  const n2Top = () => OV_FOOT - ovCard.offsetHeight - 38 - 24 - page.offsetHeight * LIST_S;
+  // 12-04: a tall Overview (the real one has six long bullets) may not fit above y 520; then its title stops 56 under
+  // the logo (or 32 under the clipping panel's top on PC) and the card's foot runs on into the stage's bottom fade.
+  const underLogo = () => { const rr = root.getBoundingClientRect(), k = root.offsetHeight / rr.height || 1, logo = root.querySelector('.v4-land-logo');
+    if (logo && logo.offsetWidth) return (logo.getBoundingClientRect().bottom - rr.top) * k + 16;
+    let clipTop = rr.top; for (let a = root.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflow !== 'visible') clipTop = Math.max(clipTop, a.getBoundingClientRect().top);
+    return (clipTop - rr.top) * k + 32; };
+  const n2Top = () => Math.max(OV_FOOT - ovCard.offsetHeight - 38 - 24 - page.offsetHeight * LIST_S, underLogo() + 40 - 24 - page.offsetHeight * LIST_S);   // +40: clear of the top blur band
   const stageBlur = stage.querySelector('.v4-stage-blur');
   // White stage for the thesis page (N1 / N2), the grey one for the Leaderboard (N3); the top
   // blur band only shows on grey.
@@ -381,7 +444,7 @@ function renderLanding(api) {
     skClear();
     running().forEach(a => a.cancel());
     board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
-    num.textContent = '+12.4%'; chartAt(SEG);
+    num.textContent = RET_FINAL; chartAt(SEG); tlShow(); retTone(1);
     if (index === 0) { show1(n1); ovVisible(false); sigVisible(false); place(centred(1), 1); stageGrey(1); }
     else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - sigDrift(), 1, LIST_S); stageGrey(1); }
     else if (index === 2) { show1(n1); sigVisible(false); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
@@ -392,43 +455,93 @@ function renderLanding(api) {
   //     the card staying centred, and grows point by point while the number follows (N1b).
   async function playP1(t) {
     show1(n1); ovVisible(false); sigVisible(false); stageGrey(1);
-    num.textContent = '+0.0%'; chartAt(0);
-    // 12-01: the card lands where it will stay (centred with the return open) and the return opens
-    // downward under the author row — the card itself never moves again once it has landed.
-    const y1 = centred(1), y0 = y1; place(y0, 0);
+    tlShow(0); retTone(0); num.textContent = '+0.0%'; chartAt(0);
+    // 12-04 (2): the card holds one update at a time; its top stays put (centred for the last update) and only
+    // its height follows the update showing.
+    const geo = tlItems.map((li, i) => { tlShow(i);
+      // its visual lines, top to bottom: the date row, the ticker, each wrapped line of the text, the source
+      const rows = [[li.querySelector('.v4-tl-head')], [li.querySelector('.v4-chip')]];
+      let top = null;
+      for (const w of li.querySelectorAll('.v4-tw')) { if (top === null || Math.abs(w.offsetTop - top) > 4) { rows.push([]); top = w.offsetTop; } rows[rows.length - 1].push(w); }
+      rows.push([li.querySelector('.v4-tl-src')]);
+      const lr = li.getBoundingClientRect(), k = li.offsetHeight / lr.height || 1;
+      const bottoms = rows.map(row => Math.max(...row.filter(Boolean).map(el => (el.getBoundingClientRect().bottom - lr.top) * k)));
+      return { h: li.offsetHeight, top: centred(1), rows, bottoms }; });
+    tlShow(0); const y1 = Math.min(...geo.map(x => x.top)), y0 = y1; place(y0, 0);   // 12-04: one top for the whole step (centred for the tallest update)
     if (api.reduced()) return settle(0);
     // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
     // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
     const S0 = .78, D0 = 120 + entryLag, DY = 420, PERSP = 'perspective(900px)';   // entryLag: after the Leaderboard has started to leave (loop)
-    // 12-01: the entry runs on the layer around the card, not on the card itself. The card's own
-    // transform belongs to place(), which the return's opening moves while the entry is still
-    // landing; when an entry on the card ended it handed back to place()'s position in one frame,
-    // and the card jumped ~55. Now the two compose and the entry ends at identity — no jump.
+    // 12-01: the entry runs on the layer around the card, not on the card itself (see place()).
     const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
     n1.animate([
       { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
       { opacity: 1, offset: .35 },
       { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
     ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
-    // 12-01: the return opens while the card is still rising (from 0.65s, not 1.15s), and its opening
-    // only eases out — no overshoot. Before, the card almost stopped, then shot up again and sprang
-    // back 4–5: a stop–go–back that read as a jolt. Now the card's rise and the return's opening add
-    // up to one deceleration.
     await sleep(650 + entryLag); if (!valid(t)) return;
-    // The return opens under the author row.
+    // The return opens under the author row and its line starts at once.
     retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
     retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
-    const open = tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
-    await sleep(180); if (!valid(t)) return;
-    const FINAL = 12.4, toPct = v => v / RV[SEG] * FINAL;
-    await tween(1500, easeInOut, k => {
-      const p = SEG * k; chartAt(p);
-      const v = toPct(retValue(Math.max(.0001, p)));
-      num.textContent = `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
+    tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
+    // 12-04 (5): one run, one speed (MS per data point), no stops. The moment the line reaches an update's node,
+    // the node pops (grows with a halo) and that update comes in on top of the card, pushing the old one down and out.
+    // 12-04 (6): the line runs to the very end of step 1 (no stop at the end either): its speed is set so the run
+    // fills the step. Each update's height and centred card top are measured once up front, so an update coming
+    // in does no layout work mid-run (that could cost a frame and read as the line stopping).
+    const PUSH = 420, POP = 560;
+    // 12-04 (11): the new update is written in line by line, and each line takes its room as it appears — the update
+    // grows with its text and that growth is what pushes the old one down (no room opened first).
+    const LINE = 60;
+    const UPD_LAG = 0;   // 12-04: node and update come in together (a 260ms lag was tried and dropped)
+    const push = i => {
+      const old = tlItems[i - 1], li = tlItems[i], g = geo[i];
+      const h0 = geo[i - 1].h, h1 = g.h, top0 = cardTop, top1 = g.top;
+      // 12-04 (23): the new update unfolds — its box opens from nothing to its full height (ease-in-out, one move)
+      // and reveals the text that is already in place, like an accordion; the old update below is pushed down by
+      // exactly that opening, so both move as one sheet. No line-by-line fades.
+      // 12-04 (24): "没看到展开过程" — 560ms ease-in-out spent most of the opening in ~250ms, so it read as a cut.
+      // Longer, gentler opening, and the content travels down with the opening edge (starts 35% of its height up),
+      // so the update visibly unfolds instead of being wiped in.
+      const D = 980, OPEN = 'cubic-bezier(.33,0,.15,1)';
+      li.hidden = false; li.classList.add('is-latest'); old.classList.remove('is-latest');
+      tlBox.insertBefore(li, tlBox.firstChild);
+      li.animate([{ height: '0px' }, { height: `${h1}px` }], { duration: D, easing: OPEN });
+      tlBox.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: D, easing: OPEN });
+      // 12-04 (26): the top fade is tied to the content's travel — its height follows how far the content still
+      // is above its place (the mask sits on the content only, so the rail's dot is untouched; full 40px until the last 8px of the travel, then shrinking with it to 0 exactly as
+      // the update lands), so it never drops out before the update is in place.
+      const F = 40, O0 = Math.round(h1 * .35), c = li.querySelector('.v4-tl-c'), ms = c.style;
+      const fade = () => {
+        if (!li.isConnected || !c.getAnimations().length) { ms.webkitMaskImage = ms.maskImage = ''; return; }
+        const o = -new DOMMatrix(getComputedStyle(c).transform).m42, band = Math.max(0, F * Math.min(1, o / 8));
+        ms.webkitMaskImage = ms.maskImage = band < .5 ? '' : `linear-gradient(transparent ${o.toFixed(1)}px, #000 ${(o + band).toFixed(1)}px)`; // in the content's own box: clear above the item's top edge, then the fade band
+        requestAnimationFrame(fade);
+      };
+      c.animate([{ transform: `translateY(${-O0}px)`, opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], { duration: D, easing: OPEN });
+      requestAnimationFrame(fade);
+      li.firstElementChild.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SOFT_OUT });
+      // 12-04 (22): the card itself stays put while an update comes in (no re-centring mid-push): the new update's
+      // lines and the old update below it are then on one still sheet, and only the old one moves
+      setTimeout(() => { if (valid(t)) old.hidden = true; }, D);
+    };
+    let shown = 0, popAt = -1e9;
+    const T = Math.max(3000, SEGMENTS[0] - 650 - entryLag - 60);
+    // 12-04 (7): the real updates bunch up at the end (Oct 22, Nov 6, Nov 30 after a long Jul–Oct stretch), so the run
+    // is timed by update, not by day: each update arrives at a set share of the run (KT), and the line's speed between
+    // them follows a smooth monotone curve through those points — it never stops and never jumps in speed.
+    const KT = [0, .22, .48, .74, 1], KP = [...UPD_AT, SEG];
+    const prog = monotone(KT, KP);
+    const MS = T / SEG;
+    await tween(T, x => x, k => {
+      const p = Math.min(SEG, prog(k)), now = k * T;
+      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; const k = shown; if (UPD_LAG) setTimeout(() => { if (valid(t)) push(k); }, UPD_LAG); else push(k); }
+      const pulse = now - popAt < POP ? (now - popAt) / POP : 0;
+      chartAt(p, pulse);
+      const v = retValue(Math.max(.0001, p)); retTone(Math.round(v * 10) / 10); num.textContent = pctText(v);
     }, () => valid(t));
-    await open;
     if (!valid(t)) return;
-    num.textContent = '+12.4%'; chartAt(SEG);
+    num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
   }
 
   // 2 · Signals: one scroll up — the Signals title and the signal cards follow the card with a
@@ -443,27 +556,32 @@ function renderLanding(api) {
     // The card, the title and the signals each follow the same in-out with a soft, long stop,
     // the title and the signals a beat behind; all of it ends where the old drift ended.
     const yEnd = n2Top() - sigDrift(), D = yEnd - y1;
-    const RUN = 2500, LAG = [0, 110, 200];             // 12-01: 2.5s (+ 0.36s card lags ≈ 2.9s of motion) with a quicker stop (see `at`)               // card, title, signals
-    sigCards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 260 + i * 150, easing: SOFT_OUT, fill: 'backwards' }));
+    const RUN = 3200, LAG = [0, 20, 40];   // 12-04: 3.2s with a long soft tail into the drift (was 2.5s)
+      // 12-04: title and signals follow the card closely (was [0, 110, 200]: the title came up late and the cards lagged far below it)             // 12-01: 2.5s (+ 0.36s card lags ≈ 2.9s of motion) with a quicker stop (see `at`)               // card, title, signals
+    sigCards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 60 + i * 90, easing: SOFT_OUT, fill: 'backwards' }));
     // 12-01: each signal card trails the one above it by another 90ms, so the list moves with
     // the same time lag as the card → title → signals (the offset is on `translate`, so it adds to
     // the cards' rise-in, which runs on `transform`).
-    const CARD_LAG = 90, SPAN = RUN - LAG[2], TOTAL = RUN + CARD_LAG * sigCards.length;
+    const CARD_LAG = 20, SPAN = RUN - LAG[2], TOTAL = RUN + CARD_LAG * sigCards.length;
     // speed rises as t² over the first 30%, then falls as (1 − x)² — a shorter tail than
     // easeInOutSoft's (1 − x)³, so the signals stop sooner (deceleration still falls high → low)
-    const quickStop = u => { const A = .3, v = 1 / (A / 3 + (1 - A) / 3); if (u <= 0) return 0; if (u >= 1) return 1;
-      if (u < A) return v * A * (u / A) ** 3 / 3; const x = (u - A) / (1 - A); return v * (A / 3 + (1 - A) * (1 - (1 - x) ** 3) / 3); };
+    // 12-04: speed rises as t² over the first 22%, then falls as (1 − x)⁴ — a long soft tail, so the move eases
+    // down into the drift under it instead of seeming to stop first
+    const quickStop = u => { const A = .22, v = 1 / (A / 3 + (1 - A) / 5); if (u <= 0) return 0; if (u >= 1) return 1;
+      if (u < A) return v * A * (u / A) ** 3 / 3; const x = (u - A) / (1 - A); return v * (A / 3 + (1 - A) * (1 - (1 - x) ** 5) / 5); };
     const at = (ms, lag) => quickStop(Math.min(1, Math.max(0, (ms - lag) / SPAN)));
+    // 12-04: a steady upward drift runs under the whole move, so as the move slows it hands over to the drift
+    // instead of stopping; the drift then goes on until step 3 takes over.
     await tween(TOTAL, u => u, u => {
-      const ms = u * TOTAL;
-      page.style.transform = `translateY(${y1 + D * at(ms, LAG[0])}px) scale(1)`;
-      sigTitle.style.top = `${t0 + D * at(ms, LAG[1])}px`;
-      sigView.style.top = `${v0 + D * at(ms, LAG[2])}px`;
+      const ms = u * TOTAL, dr = -DRIFT * ms / 1000;
+      page.style.transform = `translateY(${y1 + D * at(ms, LAG[0]) + dr}px) scale(1)`;
+      sigTitle.style.top = `${t0 + D * at(ms, LAG[1]) + dr}px`;
+      sigView.style.top = `${v0 + D * at(ms, LAG[2]) + dr}px`;
       sigCards.forEach((c, i) => { c.style.translate = `0 ${(D * (at(ms, LAG[2] + (i + 1) * CARD_LAG) - at(ms, LAG[2]))).toFixed(2)}px`; });
     }, () => valid(t));
     if (!valid(t)) return;
     sigCards.forEach(c => { c.style.translate = ''; });
-    place(yEnd, 1);
+    drift(t, yEnd, DRIFT * TOTAL / 1000);
   }
 
   // 3 · Signals → Overview in one card (12-01): the signal cards fuse into a single, larger card;
@@ -478,15 +596,33 @@ function renderLanding(api) {
   //     card grows to the Overview's height as its content comes up, all at once.
   async function playP3(t) {
     if (api.reduced()) return settle(2);
+    const c2 = carry; carry = 0;
     settle(1);
-    const yA = n2Top() - sigDrift(), yB = n2Top();
+    const yA = n2Top() - sigDrift() - c2, yB = n2Top();
+    place(yA, 1);
     const H = ovCard.offsetHeight, W = 361, AH = 200;
     const kids = [...ovCard.children];
     ovVisible(true); ovTitle.style.opacity = '0';
     kids.forEach(k => { k.style.opacity = '0'; });
     ovCard.style.height = `${AH}px`;
     sigTitle.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: SOFT_IN, fill: 'forwards' });
-    tween(950, easeInOutSoft, k => place(yA + (yB - yA) * k, 1), () => valid(t));
+    { const T0 = performance.now();   // 12-04: yA → yB with the drift under it, and the drift goes on after (no stop).
+      // Slower here (20px/s) and the stop point lowered by the step's whole drift, so the Overview title is still
+      // in view under the logo when step 4 takes over.
+      // 12-04 (16): still while the signals are being read (the loading card); the slow scroll picks up again —
+      // its speed easing in — once the Overview starts to grow (E0 + 260), and runs on into step 4.
+      const V3 = 22, R = 700;
+      const S = () => E0 + 260, OFF = () => V3 * (SEGMENTS[2] - S() - R / 2) / 1000;   // = the drift by the end of the step
+      const dd = ms => { const x = ms - S(); if (x <= 0) return 0; return x < R ? V3 * x * x / (2 * R) / 1000 : V3 * (x - R / 2) / 1000; };
+      // 12-04 (27): the Overview doesn't only grow downward — as the card grows its top rises by L (≈30% of the
+      // growth), on the grow's own timing and curve. The loading card waits L lower so the step still ends where it
+      // did (Overview title under the logo).
+      const L = Math.min(56, Math.round((H - AH) * .3));
+      const lift = ms => L * easeInOutSoft(Math.min(1, Math.max(0, (ms - E0 - 260) / 640)));
+      const f = now => { if (!valid(t)) return; const ms = now - T0, off = OFF();
+        const y = yA + (yB + off + L - yA) * easeInOutSoft(Math.min(1, ms / 950)) - dd(ms) - lift(ms);
+        carry = yB - y; place(y, 1); requestAnimationFrame(f); };
+      requestAnimationFrame(f); }
     // fuse: the cards go in under the card
     const mid = SIG_PAD + AH / 2;
     sigCards.forEach((c, i) => {
@@ -591,7 +727,6 @@ function renderLanding(api) {
       { duration: 560, delay: E0 + 420, easing: SOFT_OUT, fill: 'forwards' }));
     await run; await sleep(400); if (!valid(t)) return;
     grow.cancel(); ovCard.style.height = ''; kids.forEach(k => { k.getAnimations().forEach(x => x.cancel()); k.style.opacity = ''; });
-    place(yB, 1);
     sigView.style.opacity = '0'; sigTitle.style.opacity = '0'; matrix.style.opacity = '0';
   }
 
@@ -599,7 +734,8 @@ function renderLanding(api) {
   //     Leaderboard, all at the same speed; the stage turns grey; ranks count down to #1.
   async function playP4(t) {
     if (api.reduced()) return settle(3);
-    settle(2); stageGrey(1);
+    const c3 = carry; carry = 0;
+    settle(2); stageGrey(1); if (c3) place(n2Top() - c3, 1);
     g3a.hidden = false; board.hidden = false;
     const restY = listRest();
     // 12-01: travel 2200 (was 3800). The fast part keeps its timing (speed-up 300ms, full speed to
