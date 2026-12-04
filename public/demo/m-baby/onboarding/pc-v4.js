@@ -15,7 +15,7 @@
  *   → coach marks 1–6 continuing on the Thesis page.
  */
 import { renderV4Page, feedCard, people, chip, ic, ICON, IMG, LOGO, avatarImg, meAvatar, alvaMark, tween,
-  EASE, EASE_IO, SOFT_OUT, SOFT_IN, DRAFTS, OPTIONS_START, DEMO_IDEA, GUIDE, DETAIL_SIGNALS, PILLS, FOLLOW, FOLLOW_REASONS } from './v4.js?v=pc3';
+  EASE, EASE_IO, SOFT_OUT, SOFT_IN, DRAFTS, OPTIONS_START, DEMO_IDEA, GUIDE, DETAIL_SIGNALS, PILLS, FOLLOW, FOLLOW_REASONS } from './v4.js?v=pc4';
 import { PEOPLE } from './setup.js?v=48';
 import { node, escapeHTML as esc } from './ui.js';
 
