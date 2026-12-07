@@ -307,7 +307,10 @@ body button{font:inherit;cursor:pointer}
 .pcv-me img{width:24px;height:24px;border-radius:50%}
 .pcv-main{position:relative;flex:0 0 732px;overflow:hidden}
 .pcv-feed{position:absolute;inset:0;display:flex;flex-direction:column;transform-origin:50% 0}
-.pcv-feed-head{flex:none;height:114px;box-sizing:border-box;padding:0 0 16px}
+.pcv-feed-head{flex:none;height:52px;box-sizing:border-box;padding:0 20px;border-bottom:.5px solid var(--l12)}   /* 12-07: For You | Tracking */
+.pcv-ttabs{display:flex;gap:24px;height:100%}
+.pcv-ttabs span{display:flex;align-items:center;height:100%;box-sizing:border-box;padding-top:2px;border-bottom:2px solid transparent;font-size:18px;line-height:28px;color:var(--n7)}
+.pcv-ttabs span.is-on{border-bottom-color:var(--m1,#49a3a6);font-weight:500;color:var(--n9)}
 .pcv-feed-head h1{display:flex;align-items:center;height:64px;margin:0 0 6px;padding:0 20px;font-size:24px;line-height:34px;font-weight:400;color:var(--n9)}
 .pcv-pills{display:flex;gap:8px;overflow:hidden;padding:0 60px 0 20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 60px));mask-image:linear-gradient(90deg,#000 calc(100% - 84px),transparent calc(100% - 60px))}
 .pcv-pills span{flex:none;height:28px;padding:4px 10px;box-sizing:border-box;display:flex;align-items:center;border-radius:960px;background:var(--br03);font-size:12px;line-height:20px;color:var(--n7)}
