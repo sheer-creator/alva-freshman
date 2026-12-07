@@ -838,6 +838,9 @@ function renderLanding(api) {
     // as the run's tail slows it hands over to the drift instead of stopping, and the Leaderboard keeps gliding until
     // the loop takes it away.
     const V4 = 14, T4 = performance.now(), dr4 = () => V4 * (performance.now() - T4) / 1000;
+    // 12-07: "最后的位置就要高一点" — the run lands higher by the whole step's drift (UP4), so by the time the step ends
+    // the Leaderboard has drifted down to where it used to rest (title under the logo), not to the middle.
+    const UP4 = V4 * SEGMENTS[3] / 1000;
     await tween(RUN * (1 + LAGMAX), u => u, w => {
       const u = w * (1 + LAGMAX);
       const d = TRAVEL * tr(u) + dr4();
@@ -847,7 +850,7 @@ function renderLanding(api) {
       n1.style.transform = `scale(${z.toFixed(4)}) translateY(${d}px)`;
       g3a.style.transform = `scale(${z.toFixed(4)})`;
       listAt(listStart + d);
-      board.style.transform = `scale(${z.toFixed(4)}) translateY(${d - TRAVEL}px)`;
+      board.style.transform = `scale(${z.toFixed(4)}) translateY(${d - TRAVEL - UP4}px)`;
       const blur = 8 * smooth(Math.min(ramp(u, .02 * K, .16 * K), 1 - ramp(u, .36 * K, .54 * K)));   // a short blurred run
       const a = smooth(ramp(u, .13 * K, .21 * K)), b = smooth(ramp(u, .29 * K, .37 * K));
       n1.style.filter = g3a.style.filter = board.style.filter = `blur(${blur.toFixed(2)}px)`;
@@ -858,7 +861,7 @@ function renderLanding(api) {
     if (!valid(t)) return;
     lagged.forEach(([el]) => { el.style.transform = ''; });
     show1(board); stageGrey(1);
-    const f = () => { if (!valid(t)) return; board.style.transform = `translate3d(0,${dr4().toFixed(2)}px,0)`; requestAnimationFrame(f); };
+    const f = () => { if (!valid(t)) return; board.style.transform = `translate3d(0,${(dr4() - UP4).toFixed(2)}px,0)`; requestAnimationFrame(f); };
     f();
   }
 
