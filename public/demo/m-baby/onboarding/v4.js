@@ -679,24 +679,30 @@ function renderLanding(api) {
         const y = yA + (yB + off + L - yA) * easeInOutSoft(Math.min(1, ms / 950)) - dd(ms) - lift(ms);
         carry = yB - y; place(y, 1); requestAnimationFrame(f); };
       requestAnimationFrame(f); }
-    // 12-04 (46): "第二步到第三步需要看到卡片叠在一起的过程" — the fuse is in two clear beats. (1) Stack: the signal cards
-    // fly up one after another into the Overview's slot and pile into a deck — each later card lands on top, the earlier
-    // ones sit a step back (8px higher, 3.5% smaller each), all solid, no blur. The deck holds for a beat. (2) Press: the
-    // deck squeezes down and fades as the Overview card comes up over it. Everything after (the grid, the Overview) runs ST
-    // later than before.
-    const ST = 1000, nC = sigCards.length;
+    // 12-04 (48): "重要的不是最后叠在一起的停顿，是往一起叠的动势。最终合成加载卡片" — no deck, no hold. All the signal
+    // cards set off together and are pulled into the loading card's slot on a strong ease-in: they start slow and keep
+    // speeding up, the lower ones (further to go) visibly faster, so they converge and hit at the same instant. At the
+    // hit they are gone and the loading card is there, carrying their upward momentum: it comes in a little low,
+    // overshoots up and settles (a short squash). Everything after (the grid, the Overview) runs from that hit, ST.
+    const PULL = 620, PULL_D = 60, ST = PULL_D + PULL, nC = sigCards.length;
+    const PULL_E = 'cubic-bezier(.55,0,.9,.45)';   // ease-in, still fast at the end: the speed is spent in the hit
     sigCards.forEach((c, i) => {
-      const back = nC - 1 - i, dy = SIG_PAD - back * 8 - c.offsetTop, sc = 1 - back * .035;
-      // 12-04 (47): no animated box-shadow (it repainted the big cards every frame) — each card is its own layer and
-      // only transform/opacity move, so the stack runs on the compositor.
+      const back = nC - 1 - i, dy = SIG_PAD - back * 3 - c.offsetTop, sc = 1 - back * .02;
       c.style.position = 'relative'; c.style.zIndex = String(i + 1); c.style.transformOrigin = '50% 0'; c.style.willChange = 'transform, opacity';
-      const st = `translate3d(0,${dy}px,0) scale(${sc})`;
-      c.animate([{ transform: 'translate3d(0,0,0)' }, { transform: st }],
-        { duration: 620, delay: 40 + i * 110, easing: SOFT, fill: 'forwards' });
-      c.animate([{ transform: st, opacity: 1 }, { transform: `translate3d(0,${dy + 6}px,0) scale(${sc * .94})`, opacity: 0 }],
-        { duration: 360, delay: ST - 80 + back * 25, easing: SOFT_IN, fill: 'forwards', composite: 'replace' });
+      // …and on the way each card is cut down to the loading card's height (a tall card doesn't hang out below it)
+      const cut = Math.max(0, c.offsetHeight - AH), rad = getComputedStyle(c).borderTopLeftRadius || '0px';
+      c.animate([{ transform: 'translate3d(0,0,0)', clipPath: `inset(0 0 0 0 round ${rad})` },
+        { transform: `translate3d(0,${dy}px,0) scale(${sc})`, clipPath: `inset(0 0 ${cut}px 0 round ${rad})` }],
+        { duration: PULL, delay: PULL_D, easing: PULL_E, fill: 'forwards' });
+      c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, delay: ST, easing: 'linear', fill: 'forwards' });
     });
-    ovCard.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: ST, easing: SOFT_OUT, fill: 'backwards' });
+    ovCard.style.transformOrigin = '50% 0';
+    ovCard.animate([
+      { opacity: 0, transform: 'translate3d(0,6px,0) scale(.99,.97)', easing: 'linear' },
+      { opacity: 1, transform: 'translate3d(0,0,0) scale(1,1)', offset: .1, easing: 'cubic-bezier(.2,.7,.4,1)' },
+      { opacity: 1, transform: 'translate3d(0,-7px,0) scale(1.01,1.025)', offset: .34, easing: 'cubic-bezier(.4,0,.3,1)' },
+      { opacity: 1, transform: 'translate3d(0,1.5px,0) scale(1,.995)', offset: .68, easing: 'cubic-bezier(.4,0,.3,1)' },
+      { opacity: 1, transform: 'none' }], { duration: 600, delay: ST - 40, fill: 'backwards' });
     // 12-01: the Overview title comes in with the fused card, not after its content
     ovTitle.style.opacity = '';
     ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: ST + 40, easing: SOFT_OUT, fill: 'backwards' });
