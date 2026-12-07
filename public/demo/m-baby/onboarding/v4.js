@@ -656,17 +656,25 @@ function renderLanding(api) {
         const y = yA + (yB + off + L - yA) * easeInOutSoft(Math.min(1, ms / 950)) - dd(ms) - lift(ms);
         carry = yB - y; place(y, 1); requestAnimationFrame(f); };
       requestAnimationFrame(f); }
-    // fuse: the cards go in under the card
-    const mid = SIG_PAD + AH / 2;
+    // 12-04 (46): "第二步到第三步需要看到卡片叠在一起的过程" — the fuse is in two clear beats. (1) Stack: the signal cards
+    // fly up one after another into the Overview's slot and pile into a deck — each later card lands on top, the earlier
+    // ones sit a step back (8px higher, 3.5% smaller each), all solid, no blur. The deck holds for a beat. (2) Press: the
+    // deck squeezes down and fades as the Overview card comes up over it. Everything after (the grid, the Overview) runs ST
+    // later than before.
+    const ST = 1000, nC = sigCards.length;
     sigCards.forEach((c, i) => {
-      const dy = mid - (c.offsetTop + c.offsetHeight / 2);
-      c.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(8px)', transform: `translateY(${dy}px) scale(.9)` }],
-        { duration: 700, delay: 40 + i * 70, easing: SOFT, fill: 'forwards' });
+      const back = nC - 1 - i, dy = SIG_PAD - back * 8 - c.offsetTop, sc = 1 - back * .035;
+      c.style.position = 'relative'; c.style.zIndex = String(i + 1); c.style.transformOrigin = '50% 0';
+      const st = `translateY(${dy}px) scale(${sc})`;
+      c.animate([{ transform: 'none', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: st, boxShadow: '0 8px 24px rgba(0,0,0,.08)' }],
+        { duration: 620, delay: 40 + i * 110, easing: SOFT, fill: 'forwards' });
+      c.animate([{ transform: st, opacity: 1 }, { transform: `translateY(${dy + 6}px) scale(${sc * .94})`, opacity: 0 }],
+        { duration: 360, delay: ST - 80 + back * 25, easing: SOFT_IN, fill: 'forwards', composite: 'replace' });
     });
-    ovCard.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 220, easing: SOFT_OUT, fill: 'backwards' });
+    ovCard.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: ST, easing: SOFT_OUT, fill: 'backwards' });
     // 12-01: the Overview title comes in with the fused card, not after its content
     ovTitle.style.opacity = '';
-    ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 260, easing: SOFT_OUT, fill: 'backwards' });
+    ovTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: ST + 40, easing: SOFT_OUT, fill: 'backwards' });
     // the grid, inside the card
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     matrix.width = W * dpr; matrix.height = AH * dpr; matrix.style.height = `${AH}px`; matrix.style.opacity = '1';
@@ -680,7 +688,7 @@ function renderLanding(api) {
       return { col: k % 2 ? 'g' : 't', strong,         // 12-01: green and teal only — no red in the matrix
         r0: 120 + rnd() * 70, a0, dir: k % 3 ? 1 : -1, turns: 1 + rnd() * .8,
         alpha: strong ? .85 + rnd() * .15 : .4 + rnd() * .25, phase: rnd() * 6.28, tw: 150 + rnd() * 90,
-        t0: 400 + (k % 3) * 240 + rnd() * 140, dur: 950 + rnd() * 250 };   // 12-01: earlier and quicker — step 3 moves for ~2.8s
+        t0: ST + 300 + (k % 3) * 240 + rnd() * 140, dur: 950 + rnd() * 250 };   // 12-04 (46): + ST (after the deck is pressed in)   // 12-01: earlier and quicker — step 3 moves for ~2.8s
     });
     const ARRIVE = Math.max(...specks.map(d => d.t0 + d.dur));
     const E0 = Math.round(ARRIVE - 420);
@@ -754,7 +762,7 @@ function renderLanding(api) {
     };
     const END = E0 + 640;
     const run = tween(END, u => u, u => draw(u * END), () => valid(t));
-    matrix.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 300, easing: SOFT_OUT, fill: 'backwards' });
+    matrix.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: ST + 120, easing: SOFT_OUT, fill: 'backwards' });
     // the same card becomes the Overview
     matrix.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: E0 + 200, easing: SOFT_IN, fill: 'forwards' });
     const grow = ovCard.animate([{ height: `${AH}px` }, { height: `${H}px` }], { duration: 640, delay: E0 + 260, easing: SOFT, fill: 'forwards' });
