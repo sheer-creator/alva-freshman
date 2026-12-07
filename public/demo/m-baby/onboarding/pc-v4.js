@@ -15,7 +15,7 @@
  *   → coach marks 1–6 continuing on the Thesis page.
  */
 import { renderV4Page, feedCard, people, chip, ic, ICON, IMG, LOGO, avatarImg, meAvatar, alvaMark, tween,
-  EASE, EASE_IO, SOFT_OUT, SOFT_IN, DRAFTS, OPTIONS_START, DEMO_IDEA, GUIDE, DETAIL_SIGNALS, PILLS, FOLLOW, FOLLOW_REASONS } from './v4.js?v=pc4';
+  EASE, EASE_IO, SOFT_OUT, SOFT_IN, DRAFTS, OPTIONS_START, DEMO_IDEA, GUIDE, DETAIL_SIGNALS, PILLS, FOLLOW, FOLLOW_REASONS } from './v4.js?v=pc7';
 import { PEOPLE } from './setup.js?v=48';
 import { node, escapeHTML as esc } from './ui.js';
 
@@ -671,7 +671,6 @@ function systemNote(kind, { title, text }, onOpen) {
 function renderHome() {
   const mine = state.myThesis || { body: DRAFTS[OPTIONS_START[0]].body, ticker: 'NVDA', author: 'Hugo' };
   const NAV = [['For You', A('../assets/ui-for-you-f.svg')], ['Leaderboard', A('assets/v4/pc-icons/rank-l.svg')], ['Search', A('../assets/onboarding-search-l.svg')], ['Ask Alva', ICON.chatAi], ['Portfolio', A('assets/v4/pc-icons/wallet-l.svg')], ['Notifications', A('assets/v4/pc-icons/inbox-dot-l.svg')], ['Settings', A('../assets/ui-settings-l.svg')]];
-  const PC_PILLS = [...PILLS, 'Financials', 'Healthcare', 'Energy & Materials', 'Consumer', 'Industrials', 'Macro'];
   home.innerHTML = `
     <aside class="pcv-side">
       <div class="pcv-side-top"><img class="pcv-side-logo" src="${A('assets/v4/logo-wordmark.svg')}" alt="Alva"><span class="pcv-side-collapse" aria-hidden="true"><img src="${A('assets/v4/pc-icons/sidebar-onoff.svg')}" alt=""></span></div>
@@ -681,7 +680,7 @@ function renderHome() {
     </aside>
     <main class="pcv-main">
       <section class="pcv-feed">
-        <header class="pcv-feed-head"><h1>For You</h1><div class="pcv-pill-rail"><div class="pcv-pills">${PC_PILLS.map((p, i) => `<span class="${i ? '' : 'is-on'}">${esc(p)}</span>`).join('')}</div><span class="pcv-pill-more" aria-hidden="true"><img src="${A('assets/v4/pc-icons/arrow-down-l2.svg')}" alt=""></span></div></header>
+        <header class="pcv-feed-head"><nav class="pcv-ttabs" aria-label="Feeds"><span class="is-on">For You</span><span>Tracking</span></nav></header>   <!-- 12-07: title tabs For You | Tracking (Tab Item · Underline XL 18); the category pills are gone -->
         <div class="pcv-feed-scroll">
           ${feedCard({ name: mine.author, role: 'Your thesis', time: 'Just now', avatar: avatarImg(IMG.stewie), tickers: [[mine.ticker, null]], ret: { seed: 5, label: '+0.0%', flat: true }, body: esc(mine.body), bookmarks: 68, cls: 'is-feed pcv-pinned' })}
           ${thesisCard({ ...P.gavin, ret: { seed: 7, label: '−5.6%' } }, 'gavinHome', 'is-feed is-down', 692)}
