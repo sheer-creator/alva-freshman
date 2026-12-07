@@ -319,7 +319,7 @@ function renderLanding(api) {
   const tlItems = [...n1.querySelectorAll('.v4-tl-item')].reverse();   // oldest first
   // 12-04 (2): only the current update is shown (k = the latest by default); the card's height follows it.
   const tlBox = n1.querySelector('.v4-tl');
-  const tlShow = (k = tlItems.length - 1) => { tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlBox.style.filter = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
+  const tlShow = (k = tlItems.length - 1) => { tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
     tlItems.forEach((li, i) => { li.getAnimations().forEach(a => a.cancel()); li.hidden = i !== k; li.style.transform = ''; li.classList.toggle('is-out', false); li.classList.toggle('is-latest', i === k); }); };
   const retTone = v => retWrap.classList.toggle('is-down', v < 0);
   const pctText = v => { const r = Math.round(v * 10) / 10; return `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(1)}%`; };
@@ -529,7 +529,8 @@ function renderLanding(api) {
     // and the last one eases in over the whole slow tail instead of stopping short.
     const bz = (x1, y1, x2, y2) => { const c = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
       return x => { let lo = 0, hi = 1, m = x; for (let i = 0; i < 30; i++) { m = (lo + hi) / 2; if (c(m, x1, x2) < x) lo = m; else hi = m; } return c(m, y1, y2); }; };
-    const RUSH = bz(.6, 0, .1, 1), FMAX = N - .5;
+    const RUSH = bz(.8, 0, .04, 1)   // 12-04 (45): steeper still — the middle versions pass ~1.7× faster (was .6, 0, .1, 1)
+   , FMAX = N - .5;
     const F = k => FMAX * RUSH(Math.min(1, Math.max(0, k)));
     const prog = k => Math.min(SEG, F(k) * SEG / FMAX);
     const at = k => Math.min(N - 1, Math.max(0, F(k) - .5));
@@ -555,12 +556,16 @@ function renderLanding(api) {
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
       const bl = Math.min(6, vS * 5);   // ≈ the distance moved in one frame
       if (bl > .3) { mbG.setAttribute('stdDeviation', `0 ${bl.toFixed(2)}`); tlBox.style.filter = 'url(#v4-mblur)'; } else tlBox.style.filter = '';
+      // 12-04 (45): "update内容入场时上方还是明显的截断" — while the list moves, its top edge fades (a band up to 48px that
+      // grows with the speed), so text slides in from under a soft edge; at rest the band is gone and the date row is clear.
+      const band = Math.min(48, vS * 90);
+      tlBox.style.webkitMaskImage = tlBox.style.maskImage = band > 1 ? `linear-gradient(transparent, #000 ${band.toFixed(1)}px)` : '';
       const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
       chartAt(p, pulse);
       const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = pctText(rv);
     }, live);
     if (!live()) return;
-    tlBox.style.filter = '';
+    tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = '';
     num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
   }
 
