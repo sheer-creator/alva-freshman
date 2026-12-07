@@ -245,7 +245,7 @@ function renderLanding(api) {
   // 12-04: retSvg(p) draws the return up to day p (0…SEG): always spread across the full width and fitted to the
   // height (with at least 8 points of range, so the first small slip reads as small), one node per update reached —
   // the latest filled, earlier ones hollow — and the Now dot at the head.
-  function retSvg(p, RW = RW0, pulse = 0) {   // pulse 0…1: the newest node just appeared (grows big with a halo, then settles)   // RW: the drawn width — the chart's real width, so its dots stay round wherever it is stretched (PC: 560)
+  function retSvg(p, RW = RW0, pulse = 0, geo = false) {   // pulse 0…1: the newest node just appeared (grows big with a halo, then settles)   // RW: the drawn width — the chart's real width, so its dots stay round wherever it is stretched (PC: 560)
     p = Math.max(.15, Math.min(SEG, p));
     const n = Math.floor(p + 1e-6), head = p - n > 1e-6;
     const pts = [];
@@ -266,10 +266,13 @@ function renderLanding(api) {
     // shrinks, dips just below the node and springs back (damping 0.72: a light bounce).
     const popR = x => { const Z = .72, W = 15, T = x * .56, wd = W * Math.sqrt(1 - Z * Z);
       return NODE_R + (16 - NODE_R) * Math.exp(-Z * W * T) * (Math.cos(wd * T) + Z / Math.sqrt(1 - Z * Z) * Math.sin(wd * T)); };
-    const dots = reached.map((u, j) => { const last = j === reached.length - 1, cx = X(u).toFixed(1), cy = Y(RV[u]).toFixed(2);
-      return last && q < 1 ? `<circle cx="${cx}" cy="${cy}" r="${popR(q).toFixed(2)}" fill="currentColor" opacity="${Math.min(1, q / .4).toFixed(3)}"/>`
-        : `<circle cx="${cx}" cy="${cy}" r="${NODE_R}" class="${last ? 'v4-dot-latest' : 'v4-dot-earlier'}"/>`; }).join('');
+    const dotG = reached.map((u, j) => { const last = j === reached.length - 1, cx = X(u).toFixed(1), cy = Y(RV[u]).toFixed(2);
+      return last && q < 1 ? { cx, cy, r: popR(q).toFixed(2), op: Math.min(1, q / .4).toFixed(3), cls: '' }
+        : { cx, cy, r: String(NODE_R), op: '', cls: last ? 'v4-dot-latest' : 'v4-dot-earlier' }; });
     const hp = pts[pts.length - 1];
+    if (geo) return { d, area: `${d}L${X(hp[0]).toFixed(1)} 40L0 40Z`, dots: dotG };
+    const dots = dotG.map(o => o.cls ? `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" class="${o.cls}"/>`
+      : `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="currentColor" opacity="${o.op}"/>`).join('');
     return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${d}L${X(hp[0]).toFixed(1)} 40L0 40Z" fill="url(#v4vc)"/><path class="v4-vchart-line" d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${dots}`;   // 12-04: no Now dot — only the latest update's node is solid
   }
   const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW0} 40" width="${RW0}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
@@ -367,9 +370,24 @@ function renderLanding(api) {
   const num = root.querySelector('.v4-ret-num');
   // 12-01: drawn in the chart's own width (the viewBox follows it), not stretched from 361 — on PC the card is
   // 560 wide and a stretched viewBox flattened the dots into ovals.
-  const chartAt = (p, pulse = 0) => { const svg = root.querySelector('.v4-vchart'), w = Math.round(svg.clientWidth) || RW0;
+  // 12-04 (47): per frame the chart no longer rebuilds its SVG (innerHTML) or reads its width (a forced layout right
+  // after the list's writes): the width is kept by a ResizeObserver and the existing paths and dots get new attributes.
+  const vsvg = root.querySelector('.v4-vchart'); let vW = 0;
+  new ResizeObserver(() => { vW = Math.round(vsvg.clientWidth); }).observe(vsvg);
+  const chartAt = (p, pulse = 0) => { const svg = vsvg, w = vW || Math.round(svg.clientWidth) || RW0; vW = w;
     if (svg.getAttribute('viewBox') !== `0 0 ${w} 40`) svg.setAttribute('viewBox', `0 0 ${w} 40`);
-    svg.innerHTML = retSvg(p, w, pulse); };
+    const g = retSvg(p, w, pulse, true), area = svg.querySelector('.v4-vchart-area'), line = svg.querySelector('.v4-vchart-line');
+    if (!area || !line) { svg.innerHTML = retSvg(p, w, pulse); return; }
+    area.setAttribute('d', g.area); line.setAttribute('d', g.d);
+    const cs = svg.getElementsByTagName('circle');
+    while (cs.length > g.dots.length) cs[cs.length - 1].remove();
+    while (cs.length < g.dots.length) svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'));
+    g.dots.forEach((o, i) => { const c = cs[i];
+      if (c.getAttribute('cx') !== o.cx) c.setAttribute('cx', o.cx);
+      if (c.getAttribute('cy') !== o.cy) c.setAttribute('cy', o.cy);
+      if (c.getAttribute('r') !== o.r) c.setAttribute('r', o.r);
+      if ((c.getAttribute('class') || '') !== o.cls) { if (o.cls) c.setAttribute('class', o.cls); else c.removeAttribute('class'); }
+      if (o.cls) { c.removeAttribute('fill'); c.removeAttribute('opacity'); } else { c.setAttribute('fill', 'currentColor'); c.setAttribute('opacity', o.op); } }); };
   const holder = root.querySelector('.v4-copy-holder'), next = root.querySelector('.v4-next');
   const bars = [...root.querySelectorAll('.v4-prog b')];
   let pageIndex = 0, token = 0, alive = true, timer = 0, copyIndex = 0;
@@ -414,11 +432,16 @@ function renderLanding(api) {
   const drift = (t, y0, c0 = 0) => { carry = c0; const t0 = performance.now();
     const f = now => { if (!valid(t)) return; carry = c0 + DRIFT * (now - t0) / 1000; place(y0 - carry, 1); requestAnimationFrame(f); };
     requestAnimationFrame(f); };
+  // 12-04 (47): per frame this only writes — the card's height is read once per change of `ret` (reading
+  // offsetHeight right after a write forced a full layout every frame), and nothing is rewritten that didn't change.
+  let pRet = -1, pH = 0, pTitle = '';
+  new ResizeObserver(() => { pRet = -1; pTitle = ''; }).observe(page);   // content changed height → re-measure next frame
   const place = (top, ret = 1, sc = 1) => {
     cardTop = top; cardScale = sc;
-    retWrap.style.height = `${RET_H * ret}px`;
-    page.style.transform = `translateY(${top}px) scale(${sc})`;
-    const titleY = top + page.offsetHeight * sc + 24;
+    if (ret !== pRet) { pRet = ret; retWrap.style.height = `${RET_H * ret}px`; pH = page.offsetHeight; }
+    page.style.transform = `translate3d(0,${top.toFixed(2)}px,0) scale(${sc})`;
+    const titleY = Math.round((top + pH * sc + 24) * 2) / 2;
+    const k = `${titleY}`; if (k === pTitle) return; pTitle = k;
     ovTitle.style.top = sigTitle.style.top = think.style.top = `${titleY}px`; ovCard.style.top = matrix.style.top = `${titleY + 38}px`;
     sigView.style.top = `${titleY + 38 - SIG_PAD}px`;
   };
@@ -535,12 +558,15 @@ function renderLanding(api) {
     const prog = k => Math.min(SEG, F(k) * SEG / FMAX);
     const at = k => Math.min(N - 1, Math.max(0, F(k) - .5));
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
-    // 12-04 (35): "模糊的不是很自然" — a uniform blur made the text look out of focus. Now it is motion blur: vertical
-    // only (an SVG blur with no horizontal spread), its length following the speed.
-    let mb = document.getElementById('v4-mblur');
-    if (!mb) { const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.position = 'absolute';
-      sv.innerHTML = '<filter id="v4-mblur" x="0" y="-10%" width="100%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter>'; document.body.appendChild(sv); mb = sv.querySelector('filter'); }
-    const mbG = mb.firstElementChild;
+    // 12-04 (47): "很卡顿 / 滚动不柔顺" — the per-frame SVG blur and the per-frame mask gradient made the browser redraw the
+    // whole list every frame. Now everything that changes per frame is cheap for the compositor: each update is its own
+    // layer (will-change) and moves by transform; the motion blur is a CSS blur on those layers in 0.5px steps (it only
+    // changes a few times per sweep); the soft top edge is a fixed gradient strip whose opacity follows the speed.
+    tlItems.forEach(li => { li.style.willChange = 'transform, filter'; });
+    let fadeEl = n1.querySelector('.v4-tl-fade');
+    if (!fadeEl) { fadeEl = document.createElement('i'); fadeEl.className = 'v4-tl-fade'; tlBox.parentElement.appendChild(fadeEl); }
+    fadeEl.style.top = `${tlBox.offsetTop}px`; fadeEl.style.opacity = '0';
+    let blurQ = -1;
     let shown = 0, popAt = -1e9, popLen = POP, lastOff = above[0], lastNow = 0, vS = 0;
     const T = Math.max(3000, LINE_RUN - 650 - entryLag - 60);
     // 12-04 (37): "别等update和return数字完全停止再上signal" — step 2 starts while the line is still slowing (about the
@@ -551,21 +577,18 @@ function renderLanding(api) {
       while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { tlItems[shown].classList.remove('is-latest'); shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; tlItems[shown].classList.add('is-latest'); }   // middle nodes pop quicker (300ms), to keep up
       const off = lerp(above, f), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
-      tlItems.forEach(li => { li.style.transform = `translateY(${(-off).toFixed(2)}px)`; });
+      const tf = `translate3d(0,${(-off).toFixed(2)}px,0)`; tlItems.forEach(li => { li.style.transform = tf; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
-      const bl = Math.min(6, vS * 5);   // ≈ the distance moved in one frame
-      if (bl > .3) { mbG.setAttribute('stdDeviation', `0 ${bl.toFixed(2)}`); tlBox.style.filter = 'url(#v4-mblur)'; } else tlBox.style.filter = '';
-      // 12-04 (45): "update内容入场时上方还是明显的截断" — while the list moves, its top edge fades (a band up to 48px that
-      // grows with the speed), so text slides in from under a soft edge; at rest the band is gone and the date row is clear.
-      const band = Math.min(48, vS * 90);
-      tlBox.style.webkitMaskImage = tlBox.style.maskImage = band > 1 ? `linear-gradient(transparent, #000 ${band.toFixed(1)}px)` : '';
+      const q = Math.round(Math.min(3, vS * 3) * 2) / 2;   // CSS blur, 0…3px in 0.5px steps
+      if (q !== blurQ) { blurQ = q; const fl = q ? `blur(${q}px)` : ''; tlItems.forEach(li => { li.style.filter = fl; }); }
+      fadeEl.style.opacity = Math.min(1, vS * 2.2).toFixed(2);
       const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
       chartAt(p, pulse);
       const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = pctText(rv);
     }, live);
     if (!live()) return;
-    tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = '';
+    tlItems.forEach(li => { li.style.filter = ''; li.style.willChange = ''; }); fadeEl.style.opacity = '0';
     num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
   }
 
@@ -664,11 +687,13 @@ function renderLanding(api) {
     const ST = 1000, nC = sigCards.length;
     sigCards.forEach((c, i) => {
       const back = nC - 1 - i, dy = SIG_PAD - back * 8 - c.offsetTop, sc = 1 - back * .035;
-      c.style.position = 'relative'; c.style.zIndex = String(i + 1); c.style.transformOrigin = '50% 0';
-      const st = `translateY(${dy}px) scale(${sc})`;
-      c.animate([{ transform: 'none', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: st, boxShadow: '0 8px 24px rgba(0,0,0,.08)' }],
+      // 12-04 (47): no animated box-shadow (it repainted the big cards every frame) — each card is its own layer and
+      // only transform/opacity move, so the stack runs on the compositor.
+      c.style.position = 'relative'; c.style.zIndex = String(i + 1); c.style.transformOrigin = '50% 0'; c.style.willChange = 'transform, opacity';
+      const st = `translate3d(0,${dy}px,0) scale(${sc})`;
+      c.animate([{ transform: 'translate3d(0,0,0)' }, { transform: st }],
         { duration: 620, delay: 40 + i * 110, easing: SOFT, fill: 'forwards' });
-      c.animate([{ transform: st, opacity: 1 }, { transform: `translateY(${dy + 6}px) scale(${sc * .94})`, opacity: 0 }],
+      c.animate([{ transform: st, opacity: 1 }, { transform: `translate3d(0,${dy + 6}px,0) scale(${sc * .94})`, opacity: 0 }],
         { duration: 360, delay: ST - 80 + back * 25, easing: SOFT_IN, fill: 'forwards', composite: 'replace' });
     });
     ovCard.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: ST, easing: SOFT_OUT, fill: 'backwards' });

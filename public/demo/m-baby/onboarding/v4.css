@@ -603,3 +603,7 @@ html[data-theme="dark"] .v4-land-logo{filter:invert(1) hue-rotate(180deg)}
 
 /* 12-07 · dark mode: the Alva mark's black squares turn white, like the header logo (its teal stays teal) */
 html[data-theme='dark'] :is(.v4-stance-alva,.v4-ostance i,.v4-overview-head,.pcv-overview-head)>img{filter:invert(1) hue-rotate(180deg)}
+
+/* 12-04 (47) · step 1: the soft top edge while the update list moves (opacity set from the speed) */
+.v4-tp-c{position:relative}
+.v4-tl-fade{position:absolute;left:0;right:0;height:48px;z-index:2;pointer-events:none;opacity:0;background:linear-gradient(var(--bg-container),color-mix(in srgb,var(--bg-container) 0%,transparent))}
