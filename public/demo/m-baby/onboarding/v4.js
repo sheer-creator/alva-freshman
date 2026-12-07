@@ -173,8 +173,9 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [6600, 5200, 5100, 4800];   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
-const LINE_RUN = 8800;   // the time step 1's line run is laid out for (it finishes inside step 2)
+const SEGMENTS = [9600, 5200, 5100, 4800];   // 12-04 (41): five evenly spaced updates, ~2s each; hands over ~0.9s after the last one, the number still moving
+//   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
+const LINE_RUN = 10800;   // the time step 1's line run is laid out for (it finishes inside step 2)
 //   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
 // was [4700, …]   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
 // Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
@@ -221,8 +222,11 @@ const LAND_UPDATES = [   // oldest first
 // 12-04 (36): Hugo — the line should move from the very start and open with a fall, a rise, another fall and rise,
 // mostly up. The thesis has no return before the buy (v1 is a plan), so the first 14 points (v1 → v2) are an
 // ILLUSTRATIVE lead-in shaped for the animation, not data; from v2 on it is the real series.
-const RET_SERIES = [0, -0.9, -2.1, -3.4, -2.8, -1.6, -0.4, 0.9, 0.3, -0.8, -0.2, 1, 1.9, 1.4, 0.82, 1.62, 1.96, 2.2, 3.91, 4.38, 4.09, 3.69, 3.96, 4.95, 4.95, 5.35, 5.61, 4.5, 4.32, 7.04, 7.04, 6.76, 6.19, 6.4, 8.59, 7.23, 8.4, 10.78, 9.1, 8.59, 7.89, 7.72, 9.23, 7.97, 7.71, 11.37, 9.54, 9.6, 13.88, 10.88, 8.94, 11.09, 10.85, 11.33, 11.04, 10.94, 10.5, 9.86, 9.43, 10.27, 10.88, 11.06, 10.74, 11.68, 12.68, 13.12, 13.49, 13.43, 13.65, 12.23, 10.01, 9.86, 9.15, 9.54, 9.39, 12.15, 11.53, 13.42, 13.47, 13.05, 13.15, 11.91, 13.92, 13.34, 12.52, 12.61, 10.93, 10.42, 10.5, 9.03, 9.31, 12.41, 13.39, 12.4, 13.16, 12.49, 12.2, 16.16, 16.14, 17.24, 17.58, 16.32, 16.05, 17.65, 17.52, 16.65, 13.33, 13.7, 9.51, 11.51, 17.18, 15.02, 18.49, 22.33, 19.91, 24.06, 19.54, 17.84, 17.4, 19.08, 20.05, 17.07, 13.1, 8.93, 19.87, 19.02, 17.48, 21.08, 26.74, 27.82, 31.84, 30.51, 31.8, 28.2, 28.14];
-const UPD_AT = [0, 13, 93, 107, 129];
+// 12-04 (41): Hugo — "每一个update在时间跨度上尽量保持一致，反正是假demo": the series is re-spaced so every update is the same
+// distance apart on the line (each stretch between two versions resampled to 32 points; the stretch after the last one
+// to 16). The shape of each stretch is the real one; the time axis between versions is not to scale.
+const RET_SERIES = [0, -0.37, -0.73, -1.16, -1.65, -2.14, -2.67, -3.2, -3.25, -3.01, -2.72, -2.24, -1.75, -1.26, -0.77, -0.28, 0.25, 0.78, 0.71, 0.47, 0.16, -0.28, -0.73, -0.59, -0.35, -0.01, 0.47, 0.96, 1.34, 1.7, 1.81, 1.6, 1.4, 1.79, 3.91, 3.89, 4.95, 5.48, 4.32, 6.9, 6.4, 7.82, 9.1, 7.8, 7.97, 10.45, 13.88, 10.02, 11.33, 10.72, 9.43, 10.97, 11.68, 13.3, 13.65, 9.93, 9.54, 11.84, 13.47, 12.53, 13.34, 11.77, 10.5, 10.86, 12.4, 12.73, 13.06, 12.95, 12.66, 12.44, 12.31, 12.45, 14.18, 15.91, 16.15, 16.14, 16.41, 16.9, 17.28, 17.43, 17.58, 17.03, 16.48, 16.24, 16.12, 16.35, 17.05, 17.64, 17.59, 17.53, 17.19, 16.81, 15.82, 14.37, 13.38, 13.54, 13.7, 10.82, 10.26, 11.86, 15.76, 16.23, 15.45, 17.84, 20.41, 21.88, 20.21, 22.24, 22.93, 19.82, 18.48, 17.7, 17.4, 18.55, 19.44, 19.86, 17.82, 15.33, 12.58, 9.71, 14.4, 19.71, 19.13, 18.15, 18.38, 20.85, 24.62, 27.08, 27.82, 29.08, 30.33, 31.59, 31.51, 31.09, 30.68, 30.75, 31.16, 31.56, 31.35, 30.23, 29.1, 28.2, 28.18, 28.16, 28.14];
+const UPD_AT = [0,  32,  64,  96,  128];
 const RET_FINAL = '+28.1%';
 const CARD_TOP = 131;   // stage cards start here (Figma: x 24, y 131, w 345)
 const SIGNALS_Y = 195;  // the thesis page scrolled down: Signals title at y 195
@@ -518,11 +522,17 @@ function renderLanding(api) {
     // build into a peak as it crosses Aug–Oct (v2 → v3, where the list flies), then a long slow-down through v4 and
     // v5 to the end. u = share of the axis covered at time share k; the nodes pop as the head crosses them
     // (v2 ≈ .21, v3 ≈ .29, v4 ≈ .33, v5 ≈ .45).
-    const LU = monotone([0, .12, .21, .255, .29, .33, .42, .6, 1], [0, .03, .097, .42, .694, .8, .94, .985, 1]);
-    const prog = k => SEG * LU(Math.min(1, Math.max(0, k)));
-    // The window (the update list) trails the line a little, so each version is half in view as its node pops.
-    const WT = [0, .13, .215, .275, .315, .45, 1];   // fastest between v2 and v3, like the line
-    const at = monotone(WT, [0, 0, 1, 2, 3, 4, 4]);   // the window: holds on v1 until .13
+    // 12-04 (41): every update gets the same time — the line runs at one steady speed through the evenly spaced
+    // versions (one every .2 of the run), then slows over the half-length stretch after the last one. The update list
+    // holds on each version and moves to the next in a short ease (W) centred on the moment its node pops, so the new
+    // version is half in view as the node appears.
+    const KN = [0, .2, .4, .6, .8], W = .07;
+    const lineAt = k => { if (k <= .8) return UPD_AT[4] * k / .8; const x = (k - .8) / .2; return UPD_AT[4] + (SEG - UPD_AT[4]) * (1 - (1 - x) ** 2); };
+    const prog = k => lineAt(Math.min(1, Math.max(0, k)));
+    const WK = [0], WV = [0];
+    for (let i = 1; i < KN.length; i++) { WK.push(KN[i] - W / 2, KN[i] + W / 2); WV.push(i - 1, i); }
+    WK.push(1); WV.push(KN.length - 1);
+    const at = monotone(WK, WV);   // the window: holds on each version, a short ease to the next around its node
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (35): "模糊的不是很自然" — a uniform blur made the text look out of focus. Now it is motion blur: vertical
     // only (an SVG blur with no horizontal spread), its length following the speed.
@@ -537,13 +547,13 @@ function renderLanding(api) {
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
     await tween(T, x => x, k => {
       const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
-      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { tlItems[shown].classList.remove('is-latest'); shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; tlItems[shown].classList.add('is-latest'); }   // middle nodes pop quicker (300ms), to keep up
+      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { tlItems[shown].classList.remove('is-latest'); shown++; popAt = now; popLen = POP; tlItems[shown].classList.add('is-latest'); }   // middle nodes pop quicker (300ms), to keep up
       const off = lerp(above, f), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       tlItems.forEach(li => { li.style.transform = `translateY(${(-off).toFixed(2)}px)`; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
-      const bl = Math.min(6, vS * 5);   // ≈ the distance moved in one frame
+      const bl = Math.min(4, vS * 4);   // ≈ the distance moved in one frame
       if (bl > .3) { mbG.setAttribute('stdDeviation', `0 ${bl.toFixed(2)}`); tlBox.style.filter = 'url(#v4-mblur)'; } else tlBox.style.filter = '';
       const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
       chartAt(p, pulse);
