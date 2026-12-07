@@ -225,8 +225,12 @@ const LAND_UPDATES = [   // oldest first
 // 12-04 (41): Hugo — "每一个update在时间跨度上尽量保持一致，反正是假demo": the series is re-spaced so every update is the same
 // distance apart on the line (each stretch between two versions resampled to 32 points; the stretch after the last one
 // to 16). The shape of each stretch is the real one; the time axis between versions is not to scale.
-const RET_SERIES = [0, -0.37, -0.73, -1.16, -1.65, -2.14, -2.67, -3.2, -3.25, -3.01, -2.72, -2.24, -1.75, -1.26, -0.77, -0.28, 0.25, 0.78, 0.71, 0.47, 0.16, -0.28, -0.73, -0.59, -0.35, -0.01, 0.47, 0.96, 1.34, 1.7, 1.81, 1.6, 1.4, 1.79, 3.91, 3.89, 4.95, 5.48, 4.32, 6.9, 6.4, 7.82, 9.1, 7.8, 7.97, 10.45, 13.88, 10.02, 11.33, 10.72, 9.43, 10.97, 11.68, 13.3, 13.65, 9.93, 9.54, 11.84, 13.47, 12.53, 13.34, 11.77, 10.5, 10.86, 12.4, 12.73, 13.06, 12.95, 12.66, 12.44, 12.31, 12.45, 14.18, 15.91, 16.15, 16.14, 16.41, 16.9, 17.28, 17.43, 17.58, 17.03, 16.48, 16.24, 16.12, 16.35, 17.05, 17.64, 17.59, 17.53, 17.19, 16.81, 15.82, 14.37, 13.38, 13.54, 13.7, 10.82, 10.26, 11.86, 15.76, 16.23, 15.45, 17.84, 20.41, 21.88, 20.21, 22.24, 22.93, 19.82, 18.48, 17.7, 17.4, 18.55, 19.44, 19.86, 17.82, 15.33, 12.58, 9.71, 14.4, 19.71, 19.13, 18.15, 18.38, 20.85, 24.62, 27.08, 27.82, 29.08, 30.33, 31.59, 31.51, 31.09, 30.68, 30.75, 31.16, 31.56, 31.35, 30.23, 29.1, 28.2, 28.18, 28.16, 28.14];
+const RET_SERIES = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.59, -1.26, -2.04, -2.88, -3.25, -2.84, -2.14, -1.36, -0.57, 0.25, 0.74, 0.41, -0.19, -0.67, -0.35, 0.28, 1.04, 1.63, 1.73, 1.4, 1.79, 3.91, 3.89, 4.95, 5.48, 4.32, 6.9, 6.4, 7.82, 9.1, 7.8, 7.97, 10.45, 13.88, 10.02, 11.33, 10.72, 9.43, 10.97, 11.68, 13.3, 13.65, 9.93, 9.54, 11.84, 13.47, 12.53, 13.34, 11.77, 10.5, 10.86, 12.4, 12.73, 13.06, 12.95, 12.66, 12.44, 12.31, 12.45, 14.18, 15.91, 16.15, 16.14, 16.41, 16.9, 17.28, 17.43, 17.58, 17.03, 16.48, 16.24, 16.12, 16.35, 17.05, 17.64, 17.59, 17.53, 17.19, 16.81, 15.82, 14.37, 13.38, 13.54, 13.7, 10.82, 10.26, 11.86, 15.76, 16.23, 15.45, 17.84, 20.41, 21.88, 20.21, 22.24, 22.93, 19.82, 18.48, 17.7, 17.4, 18.55, 19.44, 19.86, 17.82, 15.33, 12.58, 9.71, 14.4, 19.71, 19.13, 18.15, 18.38, 20.85, 24.62, 27.08, 27.82, 29.08, 30.33, 31.59, 31.51, 31.09, 30.68, 30.75, 31.16, 31.56, 31.35, 30.23, 29.1, 28.2, 28.18, 28.16, 28.14];
 const UPD_AT = [0,  32,  64,  96,  128];
+// 12-07: v1 is a limit order ("buy half if it drops to $300"): the line stays flat (no position, drawn dashed) until the
+// order fills at BUY_AT, marked on the line; from there the position moves. (The fill-to-v2 stretch is the earlier
+// illustrative lead-in, squeezed into points BUY_AT…32.)
+const BUY_AT = 12;
 const RET_FINAL = '+28.1%';
 const CARD_TOP = 131;   // stage cards start here (Figma: x 24, y 131, w 345)
 const SIGNALS_Y = 195;  // the thesis page scrolled down: Signals title at y 195
@@ -270,10 +274,26 @@ function renderLanding(api) {
       return last && q < 1 ? { cx, cy, r: popR(q).toFixed(2), op: Math.min(1, q / .4).toFixed(3), cls: '' }
         : { cx, cy, r: String(NODE_R), op: '', cls: last ? 'v4-dot-latest' : 'v4-dot-earlier' }; });
     const hp = pts[pts.length - 1];
-    if (geo) return { d, area: `${d}L${X(hp[0]).toFixed(1)} 40L0 40Z`, dots: dotG };
+    // 12-07: before the fill the line is dashed and faint (an order waiting); from the fill on it is solid with the area
+    // under it. The fill is marked on the time axis: a small up-triangle (buy) at the chart's foot and a dashed guide up
+    // to the line. Both come in with a spring as the line's head passes the fill.
+    const pre = pts.filter(q => q[0] <= BUY_AT + 1e-6), post = pts.filter(q => q[0] >= BUY_AT - 1e-6);
+    if (p > BUY_AT && post[0][0] > BUY_AT) post.unshift([BUY_AT, RV[BUY_AT]]);
+    if (p > BUY_AT && pre[pre.length - 1][0] < BUY_AT) pre.push([BUY_AT, RV[BUY_AT]]);
+    const pd = a => a.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(2)}`).join('');
+    const dPre = pd(pre), dPost = p > BUY_AT ? pd(post) : '';
+    const areaD = dPost ? `${dPost}L${X(hp[0]).toFixed(1)} 40L${X(BUY_AT).toFixed(1)} 40Z` : '';
+    let buyD = '', buyOp = '0';
+    if (p > BUY_AT) {
+      const k = Math.min(1, (p - BUY_AT) / 3), sc = 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;   // easeOutBack
+      const bx = X(BUY_AT), by = Y(RV[BUY_AT]), w = 4.2 * sc, h = 5.4 * sc, base = 41, ty = base - h;
+      buyD = `M${bx.toFixed(1)} ${(by + 3).toFixed(2)}V${Math.max(by + 3, ty - 2).toFixed(2)}M${(bx - w).toFixed(1)} ${base}L${(bx + w).toFixed(1)} ${base}L${bx.toFixed(1)} ${ty.toFixed(2)}Z`;
+      buyOp = Math.min(1, k * 2).toFixed(3);
+    }
+    if (geo) return { d: dPost, pre: dPre, area: areaD, buy: buyD, buyOp, dots: dotG };
     const dots = dotG.map(o => o.cls ? `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" class="${o.cls}"/>`
       : `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="currentColor" opacity="${o.op}"/>`).join('');
-    return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${d}L${X(hp[0]).toFixed(1)} 40L0 40Z" fill="url(#v4vc)"/><path class="v4-vchart-line" d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${dots}`;   // 12-04: no Now dot — only the latest update's node is solid
+    return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${areaD}" fill="url(#v4vc)"/><path class="v4-vchart-pre" d="${dPre}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" stroke-linecap="round" opacity=".45"/><path class="v4-vchart-buy" d="${buyD}" opacity="${buyOp}"/><path class="v4-vchart-line" d="${dPost}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${dots}`;   // 12-04: no Now dot — only the latest update's node is solid
   }
   const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW0} 40" width="${RW0}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
   const stance = k => `<span class="v4-ostance is-${k.toLowerCase()}"><i><img src="${IMG.alva}" alt=""></i><b>${k}</b></span>`;
@@ -376,9 +396,11 @@ function renderLanding(api) {
   new ResizeObserver(() => { vW = Math.round(vsvg.clientWidth); }).observe(vsvg);
   const chartAt = (p, pulse = 0) => { const svg = vsvg, w = vW || Math.round(svg.clientWidth) || RW0; vW = w;
     if (svg.getAttribute('viewBox') !== `0 0 ${w} 40`) svg.setAttribute('viewBox', `0 0 ${w} 40`);
-    const g = retSvg(p, w, pulse, true), area = svg.querySelector('.v4-vchart-area'), line = svg.querySelector('.v4-vchart-line');
-    if (!area || !line) { svg.innerHTML = retSvg(p, w, pulse); return; }
-    area.setAttribute('d', g.area); line.setAttribute('d', g.d);
+    const g = retSvg(p, w, pulse, true), area = svg.querySelector('.v4-vchart-area'), line = svg.querySelector('.v4-vchart-line'),
+      pre = svg.querySelector('.v4-vchart-pre'), buy = svg.querySelector('.v4-vchart-buy');
+    if (!area || !line || !pre || !buy) { svg.innerHTML = retSvg(p, w, pulse); return; }
+    area.setAttribute('d', g.area); line.setAttribute('d', g.d); pre.setAttribute('d', g.pre);
+    buy.setAttribute('d', g.buy); buy.setAttribute('opacity', g.buyOp);
     const cs = svg.getElementsByTagName('circle');
     while (cs.length > g.dots.length) cs[cs.length - 1].remove();
     while (cs.length < g.dots.length) svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'));
