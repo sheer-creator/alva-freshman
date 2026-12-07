@@ -834,9 +834,13 @@ function renderLanding(api) {
     const lagged = [...lead.map((el, i) => [el, i * .035 * K]), [head, .14 * K]];
     const LAGMAX = .14 * K, ZMIN = .8;
     const tr = u => travel(Math.min(1, Math.max(0, u)));
+    // 12-07: "第四步最后也不要完全停下" — a slow drift (V4 px/s, same direction as the run) runs under the whole step, so
+    // as the run's tail slows it hands over to the drift instead of stopping, and the Leaderboard keeps gliding until
+    // the loop takes it away.
+    const V4 = 14, T4 = performance.now(), dr4 = () => V4 * (performance.now() - T4) / 1000;
     await tween(RUN * (1 + LAGMAX), u => u, w => {
       const u = w * (1 + LAGMAX);
-      const d = TRAVEL * tr(u);
+      const d = TRAVEL * tr(u) + dr4();
       lagged.forEach(([el, lag]) => { el.style.transform = `translateY(${(TRAVEL * (tr(u - lag) - tr(u))).toFixed(1)}px)`; });
       // The whole stage pulls back (shrinks) into the fast run and comes forward again as it slows.
       const z = 1 - (1 - ZMIN) * smooth(Math.min(ramp(u, 0, .2 * K), 1 - ramp(u, .38 * K, .62)));
@@ -854,6 +858,8 @@ function renderLanding(api) {
     if (!valid(t)) return;
     lagged.forEach(([el]) => { el.style.transform = ''; });
     show1(board); stageGrey(1);
+    const f = () => { if (!valid(t)) return; board.style.transform = `translate3d(0,${dr4().toFixed(2)}px,0)`; requestAnimationFrame(f); };
+    f();
   }
 
   // Progress: played + current segment main/m1, the rest m1 16%. The current one fills left → right over the segment.
@@ -883,9 +889,10 @@ function renderLanding(api) {
     if (g) {                                               // …and animated after it, as settle() cancels running animations
       ghost = g; g.hidden = false; g.setAttribute('aria-hidden', 'true'); g.style.pointerEvents = 'none';
       board.after(g);
+      const g0 = g.style.transform && g.style.transform !== 'none' ? g.style.transform + ' ' : '';   // 12-07: from the drift's place
       g.animate([
-        { opacity: 1, transform: 'none', filter: 'blur(0px)' },
-        { opacity: 0, transform: 'translateY(-180px) scale(.92)', filter: 'blur(10px)' }
+        { opacity: 1, transform: `${g0}translateY(0px) scale(1)`, filter: 'blur(0px)' },
+        { opacity: 0, transform: `${g0}translateY(-180px) scale(.92)`, filter: 'blur(10px)' }
       ], { duration: 700, easing: SOFT_IN, fill: 'forwards' }).finished.catch(() => {}).finally(() => { g.remove(); if (ghost === g) ghost = null; });
       entryLag = 220;
     }
