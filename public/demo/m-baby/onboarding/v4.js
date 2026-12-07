@@ -525,12 +525,12 @@ function renderLanding(api) {
     // 12-04 (42): Hugo — even spacing is about where the nodes sit on the line, not the timing: the run keeps its speed
     // up / slow down — a slow start through the opening dip, fastest across the middle versions (where the list flies),
     // then a long slow-down after the last one. u = share of the axis covered at time share k; the versions sit at
-    // u = 0, 2/9, 4/9, 6/9, 8/9 and the head crosses them at k = 0, .2, .29, .34, .42.
+    // u = 0, 2/9, 4/9, 6/9, 8/9 and the head crosses them at k = 0, .22, .28, .31, .37.
     const UV = UPD_AT.map(i => i / SEG);
-    const LU = monotone([0, .1, .2, .29, .34, .42, .7, 1], [0, .08, UV[1], UV[2], UV[3], UV[4], UV[4] + (1 - UV[4]) * .6, 1]);
+    const LU = monotone([0, .12, .22, .28, .31, .37, .7, 1], [0, .06, UV[1], UV[2], UV[3], UV[4], UV[4] + (1 - UV[4]) * .6, 1]);   // 12-04 (43): steeper — peak ~8× the start speed (was ~5×)
     const prog = k => SEG * LU(Math.min(1, Math.max(0, k)));
     // The window (the update list) trails the line a little, so each version is half in view as its node pops.
-    const at = monotone([0, .13, .215, .3, .35, .44, 1], [0, 0, 1, 2, 3, 4, 4]);   // the window: holds on v1 until .13
+    const at = monotone([0, .15, .235, .29, .325, .39, 1], [0, 0, 1, 2, 3, 4, 4]);   // the window: holds on v1 until .15
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (35): "模糊的不是很自然" — a uniform blur made the text look out of focus. Now it is motion blur: vertical
     // only (an SVG blur with no horizontal spread), its length following the speed.
