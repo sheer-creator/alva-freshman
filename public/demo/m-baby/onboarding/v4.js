@@ -283,17 +283,20 @@ function renderLanding(api) {
     const pd = a => a.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(2)}`).join('');
     const dPre = pd(pre), dPost = p > BUY_AT ? pd(post) : '';
     const areaD = dPost ? `${dPost}L${X(hp[0]).toFixed(1)} 40L${X(BUY_AT).toFixed(1)} 40Z` : '';
-    let buyD = '', buyOp = '0';
+    // 12-07: the fill is marked the way brokers mark a filled buy on a chart (moomoo/Futu, Binance, Kalshi, WEEX): a
+    // "B" badge in the up colour with a pointer at the fill — here above the point (moomoo/Binance put it over the bar),
+    // so it never runs into the axis labels. Fixed up colour, whatever the line's tone. Springs in as the head passes.
+    let buyT = 'translate(-99 -99) scale(0)', buyOp = '0';
     if (p > BUY_AT) {
       const k = Math.min(1, (p - BUY_AT) / 3), sc = 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;   // easeOutBack
-      const bx = X(BUY_AT), by = Y(RV[BUY_AT]), w = 4.2 * sc, h = 5.4 * sc, base = 41, ty = base - h;
-      buyD = `M${bx.toFixed(1)} ${(by + 3).toFixed(2)}V${Math.max(by + 3, ty - 2).toFixed(2)}M${(bx - w).toFixed(1)} ${base}L${(bx + w).toFixed(1)} ${base}L${bx.toFixed(1)} ${ty.toFixed(2)}Z`;
+      buyT = `translate(${X(BUY_AT).toFixed(1)} ${Y(RV[BUY_AT]).toFixed(2)}) scale(${sc.toFixed(3)})`;
       buyOp = Math.min(1, k * 2).toFixed(3);
     }
-    if (geo) return { d: dPost, pre: dPre, area: areaD, buy: buyD, buyOp, dots: dotG };
+    const buyD = buyT;
+    if (geo) return { d: dPost, pre: dPre, area: areaD, buy: buyT, buyOp, dots: dotG };
     const dots = dotG.map(o => o.cls ? `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" class="${o.cls}"/>`
       : `<circle cx="${o.cx}" cy="${o.cy}" r="${o.r}" fill="currentColor" opacity="${o.op}"/>`).join('');
-    return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${areaD}" fill="url(#v4vc)"/><path class="v4-vchart-pre" d="${dPre}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" stroke-linecap="round" opacity=".45"/><path class="v4-vchart-buy" d="${buyD}" opacity="${buyOp}"/><path class="v4-vchart-line" d="${dPost}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${dots}`;   // 12-04: no Now dot — only the latest update's node is solid
+    return `<defs><linearGradient id="v4vc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="v4-vchart-area" d="${areaD}" fill="url(#v4vc)"/><path class="v4-vchart-pre" d="${dPre}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" stroke-linecap="round" opacity=".45"/><g class="v4-vchart-buy" transform="${buyT}" opacity="${buyOp}"><path d="M0 -2.5L-3 -6.5H3Z"/><rect x="-6.5" y="-19.5" width="13" height="13" rx="3.5"/><text x="0" y="-9.6" text-anchor="middle">B</text></g><path class="v4-vchart-line" d="${dPost}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>${dots}`;   // 12-04: no Now dot — only the latest update's node is solid
   }
   const returnLine = `<svg class="v4-vchart" viewBox="0 0 ${RW0} 40" width="${RW0}" height="40" aria-hidden="true">${retSvg(SEG)}</svg>`;
   const stance = k => `<span class="v4-ostance is-${k.toLowerCase()}"><i><img src="${IMG.alva}" alt=""></i><b>${k}</b></span>`;
@@ -400,7 +403,7 @@ function renderLanding(api) {
       pre = svg.querySelector('.v4-vchart-pre'), buy = svg.querySelector('.v4-vchart-buy');
     if (!area || !line || !pre || !buy) { svg.innerHTML = retSvg(p, w, pulse); return; }
     area.setAttribute('d', g.area); line.setAttribute('d', g.d); pre.setAttribute('d', g.pre);
-    buy.setAttribute('d', g.buy); buy.setAttribute('opacity', g.buyOp);
+    buy.setAttribute('transform', g.buy); buy.setAttribute('opacity', g.buyOp);
     const cs = svg.getElementsByTagName('circle');
     while (cs.length > g.dots.length) cs[cs.length - 1].remove();
     while (cs.length < g.dots.length) svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'));

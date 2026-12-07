@@ -608,5 +608,6 @@ html[data-theme='dark'] :is(.v4-stance-alva,.v4-ostance i,.v4-overview-head,.pcv
 .v4-tp-c{position:relative}
 .v4-tl-fade{position:absolute;left:0;right:0;height:48px;z-index:2;pointer-events:none;opacity:0;background:linear-gradient(var(--bg-container),color-mix(in srgb,var(--bg-container) 0%,transparent))}
 
-/* 12-07 · the limit order's fill on the return line: a guide + an up-triangle on the time axis */
-.v4-vchart-buy{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-dasharray:none}
+/* 12-07 · the limit order's fill on the return line: a "B" badge (up colour) pointing at the fill, as brokers mark buys */
+.v4-vchart-buy{color:var(--m3)}.v4-vchart-buy path,.v4-vchart-buy rect{fill:currentColor}
+.v4-vchart-buy text{fill:#fff;font-size:9px;font-weight:600;font-family:inherit}
