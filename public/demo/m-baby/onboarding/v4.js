@@ -837,7 +837,7 @@ function renderLanding(api) {
     // 12-07: "第四步最后也不要完全停下" — a slow drift (V4 px/s, same direction as the run) runs under the whole step, so
     // as the run's tail slows it hands over to the drift instead of stopping, and the Leaderboard keeps gliding until
     // the loop takes it away.
-    const V4 = 14, T4 = performance.now(), dr4 = () => V4 * (performance.now() - T4) / 1000;
+    const V4 = 7, T4 = performance.now(), dr4 = () => V4 * (performance.now() - T4) / 1000;
     // 12-07: "最后的位置就要高一点" — the run lands higher by the whole step's drift (UP4), so by the time the step ends
     // the Leaderboard has drifted down to where it used to rest (title under the logo), not to the middle.
     const UP4 = V4 * SEGMENTS[3] / 1000;
