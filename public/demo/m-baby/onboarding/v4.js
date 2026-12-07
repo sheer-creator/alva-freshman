@@ -173,9 +173,9 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [9600, 5200, 5100, 4800];   // 12-04 (41): five evenly spaced updates, ~2s each; hands over ~0.9s after the last one, the number still moving
+const SEGMENTS = [5800, 5200, 5100, 4800];   // 12-04 (37/42): step 1 hands over at 5.8s while its line is still slowing (LINE_RUN)
 //   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
-const LINE_RUN = 10800;   // the time step 1's line run is laid out for (it finishes inside step 2)
+const LINE_RUN = 8800;   // the time step 1's line run is laid out for (it finishes inside step 2)
 //   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
 // was [4700, …]   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
 // Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
@@ -522,17 +522,15 @@ function renderLanding(api) {
     // build into a peak as it crosses Aug–Oct (v2 → v3, where the list flies), then a long slow-down through v4 and
     // v5 to the end. u = share of the axis covered at time share k; the nodes pop as the head crosses them
     // (v2 ≈ .21, v3 ≈ .29, v4 ≈ .33, v5 ≈ .45).
-    // 12-04 (41): every update gets the same time — the line runs at one steady speed through the evenly spaced
-    // versions (one every .2 of the run), then slows over the half-length stretch after the last one. The update list
-    // holds on each version and moves to the next in a short ease (W) centred on the moment its node pops, so the new
-    // version is half in view as the node appears.
-    const KN = [0, .2, .4, .6, .8], W = .07;
-    const lineAt = k => { if (k <= .8) return UPD_AT[4] * k / .8; const x = (k - .8) / .2; return UPD_AT[4] + (SEG - UPD_AT[4]) * (1 - (1 - x) ** 2); };
-    const prog = k => lineAt(Math.min(1, Math.max(0, k)));
-    const WK = [0], WV = [0];
-    for (let i = 1; i < KN.length; i++) { WK.push(KN[i] - W / 2, KN[i] + W / 2); WV.push(i - 1, i); }
-    WK.push(1); WV.push(KN.length - 1);
-    const at = monotone(WK, WV);   // the window: holds on each version, a short ease to the next around its node
+    // 12-04 (42): Hugo — even spacing is about where the nodes sit on the line, not the timing: the run keeps its speed
+    // up / slow down — a slow start through the opening dip, fastest across the middle versions (where the list flies),
+    // then a long slow-down after the last one. u = share of the axis covered at time share k; the versions sit at
+    // u = 0, 2/9, 4/9, 6/9, 8/9 and the head crosses them at k = 0, .2, .29, .34, .42.
+    const UV = UPD_AT.map(i => i / SEG);
+    const LU = monotone([0, .1, .2, .29, .34, .42, .7, 1], [0, .08, UV[1], UV[2], UV[3], UV[4], UV[4] + (1 - UV[4]) * .6, 1]);
+    const prog = k => SEG * LU(Math.min(1, Math.max(0, k)));
+    // The window (the update list) trails the line a little, so each version is half in view as its node pops.
+    const at = monotone([0, .13, .215, .3, .35, .44, 1], [0, 0, 1, 2, 3, 4, 4]);   // the window: holds on v1 until .13
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (35): "模糊的不是很自然" — a uniform blur made the text look out of focus. Now it is motion blur: vertical
     // only (an SVG blur with no horizontal spread), its length following the speed.
@@ -547,13 +545,13 @@ function renderLanding(api) {
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
     await tween(T, x => x, k => {
       const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
-      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { tlItems[shown].classList.remove('is-latest'); shown++; popAt = now; popLen = POP; tlItems[shown].classList.add('is-latest'); }   // middle nodes pop quicker (300ms), to keep up
+      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { tlItems[shown].classList.remove('is-latest'); shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; tlItems[shown].classList.add('is-latest'); }   // middle nodes pop quicker (300ms), to keep up
       const off = lerp(above, f), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       tlItems.forEach(li => { li.style.transform = `translateY(${(-off).toFixed(2)}px)`; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
-      const bl = Math.min(4, vS * 4);   // ≈ the distance moved in one frame
+      const bl = Math.min(6, vS * 5);   // ≈ the distance moved in one frame
       if (bl > .3) { mbG.setAttribute('stdDeviation', `0 ${bl.toFixed(2)}`); tlBox.style.filter = 'url(#v4-mblur)'; } else tlBox.style.filter = '';
       const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
       chartAt(p, pulse);
