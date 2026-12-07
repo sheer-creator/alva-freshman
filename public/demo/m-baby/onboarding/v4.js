@@ -556,7 +556,11 @@ function renderLanding(api) {
    , FMAX = N - .5;
     const F = k => FMAX * RUSH(Math.min(1, Math.max(0, k)));
     const prog = k => Math.min(SEG, F(k) * SEG / FMAX);
-    const at = k => Math.min(N - 1, Math.max(0, F(k) - .5));
+    // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
+    // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
+    // (speed 0 → the line's speed), then it trails the line by half a step as before — same path, no kink.
+    const lag = f => f < 1 ? f * f / 2 : f - .5;
+    const at = k => Math.min(N - 1, Math.max(0, lag(F(k))));
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (47): "很卡顿 / 滚动不柔顺" — the per-frame SVG blur and the per-frame mask gradient made the browser redraw the
     // whole list every frame. Now everything that changes per frame is cheap for the compositor: each update is its own
