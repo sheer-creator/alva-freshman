@@ -173,9 +173,9 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [5800, 5200, 5100, 4800];   // 12-04 (37/42): step 1 hands over at 5.8s while its line is still slowing (LINE_RUN)
+const SEGMENTS = [5600, 5200, 5100, 4800];   // 12-04 (44): step 1 hands over at 5.6s (F ≈ 4.45: the last update still settling) while its line is still slowing (LINE_RUN)
 //   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
-const LINE_RUN = 8800;   // the time step 1's line run is laid out for (it finishes inside step 2)
+const LINE_RUN = 7200;   // the time step 1's line run is laid out for (it finishes inside step 2)
 //   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
 // was [4700, …]   // 12-01: each step moves for ~2.3–2.9s, then holds still for ~2.3s (always over 2s); after the fourth, back to the first
 // Step 2 · the signals Alva found for the idea, each marked as supporting or challenging it;
@@ -522,15 +522,17 @@ function renderLanding(api) {
     // build into a peak as it crosses Aug–Oct (v2 → v3, where the list flies), then a long slow-down through v4 and
     // v5 to the end. u = share of the axis covered at time share k; the nodes pop as the head crosses them
     // (v2 ≈ .21, v3 ≈ .29, v4 ≈ .33, v5 ≈ .45).
-    // 12-04 (42): Hugo — even spacing is about where the nodes sit on the line, not the timing: the run keeps its speed
-    // up / slow down — a slow start through the opening dip, fastest across the middle versions (where the list flies),
-    // then a long slow-down after the last one. u = share of the axis covered at time share k; the versions sit at
-    // u = 0, 2/9, 4/9, 6/9, 8/9 and the head crosses them at k = 0, .22, .28, .31, .37.
-    const UV = UPD_AT.map(i => i / SEG);
-    const LU = monotone([0, .12, .22, .28, .31, .37, .7, 1], [0, .06, UV[1], UV[2], UV[3], UV[4], UV[4] + (1 - UV[4]) * .6, 1]);   // 12-04 (43): steeper — peak ~8× the start speed (was ~5×)
-    const prog = k => SEG * LU(Math.min(1, Math.max(0, k)));
-    // The window (the update list) trails the line a little, so each version is half in view as its node pops.
-    const at = monotone([0, .15, .235, .29, .325, .39, 1], [0, 0, 1, 2, 3, 4, 4]);   // the window: holds on v1 until .15
+    // 12-04 (44): "加速和减速还是缺少张力，尤其是最后一个update停得很突然" — one shared curve, F (0 → 4.5 in update steps),
+    // drives both the line and the list: a steep ease (cubic-bezier .6, 0, .1, 1) — a slow build, a hard rush through
+    // the middle versions, then a long, soft landing. The line sits at F (the versions are F = 0…4, the stretch after the
+    // last is F 4 → 4.5); the list trails it by half a step (F − .5), so each version is half in view as its node pops
+    // and the last one eases in over the whole slow tail instead of stopping short.
+    const bz = (x1, y1, x2, y2) => { const c = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
+      return x => { let lo = 0, hi = 1, m = x; for (let i = 0; i < 30; i++) { m = (lo + hi) / 2; if (c(m, x1, x2) < x) lo = m; else hi = m; } return c(m, y1, y2); }; };
+    const RUSH = bz(.6, 0, .1, 1), FMAX = N - .5;
+    const F = k => FMAX * RUSH(Math.min(1, Math.max(0, k)));
+    const prog = k => Math.min(SEG, F(k) * SEG / FMAX);
+    const at = k => Math.min(N - 1, Math.max(0, F(k) - .5));
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (35): "模糊的不是很自然" — a uniform blur made the text look out of focus. Now it is motion blur: vertical
     // only (an SVG blur with no horizontal spread), its length following the speed.
