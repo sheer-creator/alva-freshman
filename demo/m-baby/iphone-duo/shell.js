@@ -14,16 +14,16 @@
   const FIGMA = id => `https://www.figma.com/design/EHag6olZJxmlkf1hbAzSi7/Thesis-MVP?node-id=${id.replace(':', '-')}`;
 
   const PAGES = [
-    { slug: 'for-you', row: '01', title: 'For You', subtitle: 'The feed. On the inner screen and the book the first thesis opens beside the list; elsewhere it is one column.', meta: 'List 382 | Detail 485', node: '15750:267511', go: { tab: 'foryou' } },
-    { slug: 'thesis', row: '02', title: 'Thesis detail', subtitle: 'Return chart, latest update, timeline and Signals, with Ask Alva and Save / Share at the bottom.', meta: 'Gavin Baker', node: '15750:268014', go: { tab: 'foryou', open: 'gavin' } },
+    { slug: 'for-you', row: '01', title: 'For You', subtitle: 'For You | Tracking. Beside the rail alone, the rail carries Search and Notifications; as the left column (inner, book) the list keeps its own Tab Bar and buttons.', meta: 'List 382 | Detail 485', node: '15750:267511', go: { tab: 'foryou' } },
+    { slug: 'thesis', row: '02', title: 'Thesis detail', subtitle: 'Return chart, latest update, timeline and Signals. Ask Alva · Remix · Save · Share: in the rail when it is the current page, a glass capsule at the bottom in Tab Bar layouts.', meta: 'Gavin Baker', node: '15750:268014', go: { tab: 'foryou', open: 'gavin' } },
     { slug: 'all-updates', row: '03', title: 'All updates', subtitle: 'From a thesis: the version return chart and every update. Takes the detail’s place; the list stays beside it inside.', meta: 'Version history', node: '15750:269633', go: { tab: 'foryou', open: 'gavin', updates: 'gavin' } },
-    { slug: 'ask-alva', row: '04', title: 'Ask Alva', subtitle: 'From a thesis. Its own page on the outer screen, a 382 sheet over the page on outer landscape and inner portrait, beside the thesis on the inner screen.', meta: 'Quotes the thesis', node: '15750:271140', go: { tab: 'foryou', open: 'gavin', ask: 'gavin' } },
-    { slug: 'alva', row: '04', title: 'Alva tab', subtitle: 'The rail’s Alva tab opens Alva as a root page; one 600 column on the inner screen.', meta: 'Root page', node: '17130:168815', go: { tab: 'alva' } },
-    { slug: 'leaderboard', row: '05', title: 'Leaderboard', subtitle: 'Rank by period, then open each thesis. Ranking rules is a popover inside, a sheet outside.', meta: '7D default', node: '17091:145062', go: { tab: 'foryou', feedTab: 'leaderboard' } },
-    { slug: 'search', row: '06', title: 'Search', subtitle: 'Recent, trending tickers and people to follow. Columns follow the width.', meta: 'Default', node: '17092:146149', go: { tab: 'search' } },
-    { slug: 'search-results', row: '06', title: 'Search results → Profile', subtitle: 'Type a name, open the person. Results 382 | Profile 485 on the inner screen.', meta: '“Maya”', node: '17093:147646', go: { tab: 'search', q: 'Maya', profile: 'maya' } },
-    { slug: 'me', row: '07', title: 'Me', subtitle: 'Owner profile: Know you better, Portfolio, Thesis / Saved / Watchlist / Playbooks.', meta: '600 centred inside', node: '17094:153524', go: { tab: 'me' } },
-    { slug: 'settings', row: '08', title: 'Settings · Account', subtitle: 'From Me. Level one and Account side by side wherever there is room; its own page on the outer screen.', meta: 'Level one | Account', node: '17136:263778', go: { tab: 'me', settings: 'account' } },
+    { slug: 'ask-alva', row: '04', title: 'Ask Alva', subtitle: 'From a thesis. Beside the thesis with Back and Expand in the rail; a full-width page with Close where the screen is upright; no Expand on the outer screen.', meta: 'Quotes the thesis', node: '15750:271140', go: { tab: 'foryou', open: 'gavin', ask: 'gavin' } },
+    { slug: 'alva', row: '04', title: 'Alva tab', subtitle: 'The Alva tab: one conversation, at most 600 wide, centred on the screen.', meta: 'Root page', node: '17130:168815', go: { tab: 'alva' } },
+    { slug: 'leaderboard', row: '05', title: 'Leaderboard', subtitle: 'Its own tab. Rank by period, then open each thesis. Share in the rail beside it alone; Ranking rules is a panel at the bottom.', meta: '7D default', node: '17091:145062', go: { tab: 'leaderboard' } },
+    { slug: 'search', row: '06', title: 'Search', subtitle: 'For You’s second level. Title and a grey field; once it scrolls, the field stays at the top as glass.', meta: 'Default', node: '17092:146149', go: { tab: 'foryou', search: true } },
+    { slug: 'search-results', row: '06', title: 'Search results → Profile', subtitle: 'Type a name, open the person. Share in the rail, Follow at the bottom; the visitor’s profile has no top bar.', meta: '“Maya”', node: '17093:147646', go: { tab: 'foryou', search: true, q: 'Maya', profile: 'maya' } },
+    { slug: 'me', row: '07', title: 'Me', subtitle: 'Owner profile. Beside the rail alone, Inbox, Settings and Share are in the rail; Invite stays on the top bar.', meta: 'Fills the width', node: '17094:153524', go: { tab: 'me' } },
+    { slug: 'settings', row: '08', title: 'Settings · Account', subtitle: 'From Me. Level one and Account side by side on the inner screen held sideways and the book; one column elsewhere.', meta: 'Level one | Account', node: '17136:263778', go: { tab: 'me', settings: 'account' } },
     { slug: 'settings-general', row: '08', title: 'Settings · General', subtitle: 'Language, appearance, notifications and data switches.', meta: 'Level one | General', node: '17136:264560', go: { tab: 'me', settings: 'general' } },
   ];
   const bySlug = new Map(PAGES.map(p => [p.slug, p]));
@@ -40,11 +40,10 @@
     { id: 'book',            name: 'Book · Half-folded', w: 951, h: 669, app: [0, 0, 951, 669],       status: 'rail', statusAt: [879, 24] },
     { id: 'split',           name: 'Split View',         w: 951, h: 669, app: [481.5, 0, 469.5, 669], status: 'rail', statusAt: [879, 24] },
     { id: 'split-l',         name: 'Split View · Alva left', w: 951, h: 669, app: [0, 0, 469.5, 669], status: 'rail', statusAt: [879, 24] },   // the status belongs to the screen's right edge, so it sits over the other app
-    { id: 'split-l-portrait', name: 'Split View · Alva top', w: 669, h: 951, app: [0, 0, 669, 469.5], status: 'rail', statusAt: [597, 24] },
     { id: 'pip',             name: 'Picture in Picture', w: 951, h: 669, app: [0, 196, 951, 473],     status: 'rail', statusAt: [879, 220] },
-    /* the same postures held upright (no Figma frames yet): the hinge runs across */
+    /* Book and PiP held upright: the hinge runs across. (12-04: Split View has no upright posture — iPhone Duo
+       only splits the inner display in landscape — so its two upright states are gone.) */
     { id: 'book-portrait',   name: 'Book · Portrait',    w: 669, h: 951, app: [0, 0, 669, 951],       status: 'corner', statusAt: [541, 24] },
-    { id: 'split-portrait',  name: 'Split View · Portrait', w: 669, h: 951, app: [0, 481.5, 669, 469.5], status: 'rail', statusAt: [597, 24] },
     { id: 'pip-portrait',    name: 'PiP · Portrait',     w: 669, h: 951, app: [0, 196, 669, 755],     status: 'corner', statusAt: [541, 220] },
   ];
   /* Two axes. The screen arrangement, and how far the body is turned from the
@@ -56,8 +55,8 @@
     { id: 'outer', name: 'Outer', layouts: ['outer-portrait', 'outer-landscape'], corners: [8, 59, 59, 8], camera: [399.33, 29.33] },
     { id: 'inner', name: 'Inner', layouts: ['inner-landscape', 'inner-portrait'] },
     { id: 'book', name: 'Book', layouts: ['book', 'book-portrait'] },
-    { id: 'split-l', name: 'Split · Left', layouts: ['split-l', 'split-l-portrait'] },
-    { id: 'split', name: 'Split · Right', layouts: ['split', 'split-portrait'] },
+    { id: 'split-l', name: 'Split · Left', layouts: ['split-l'] },     // landscape only: no upright Split View
+    { id: 'split', name: 'Split · Right', layouts: ['split'] },
     { id: 'pip', name: 'PiP', layouts: ['pip', 'pip-portrait'] },
   ];
   const ROTS = [0, 90, 180, 270];
@@ -67,7 +66,8 @@
   const poseKey = (type, rot) => `${type}@${rot}`;
   const byId = new Map();
   TYPES.forEach(t => ROTS.forEach(rot => {
-    const n = rot / 90, L = byLayout.get(t.layouts[n % 2]), base = byLayout.get(t.layouts[0]);
+    if (t.layouts.length === 1 && rot % 180) return;   // an arrangement with no upright layout has no upright pose
+    const n = rot / 90, L = byLayout.get(t.layouts[n % t.layouts.length]), base = byLayout.get(t.layouts[0]);
     const turned = t.id === 'outer' && rot >= 180;   // camera on the left: the rail moves there
     byId.set(poseKey(t.id, rot), Object.assign({}, L, turned && rot === 180 ? { statusAt: [24, 518] } : {}, {
       id: poseKey(t.id, rot), layout: L.id, appLayout: turned ? L.id + '-m' : L.id, type: t.id, rot,
@@ -75,7 +75,7 @@
       camera: t.camera ? turnPoint(t.camera, base.w, base.h, n, 37) : null,
     }));
   }));
-  const DEFAULT_ROT = { 'outer-portrait': 0, 'outer-landscape': 90, 'inner-landscape': 0, 'inner-portrait': 270, book: 0, split: 0, 'split-l': 0, 'split-l-portrait': 270, pip: 0, 'book-portrait': 270, 'split-portrait': 270, 'pip-portrait': 270 };
+  const DEFAULT_ROT = { 'outer-portrait': 0, 'outer-landscape': 90, 'inner-landscape': 0, 'inner-portrait': 270, book: 0, split: 0, 'split-l': 0, pip: 0, 'book-portrait': 270, 'pip-portrait': 270 };
   const poseOfLayout = id => { const t = TYPES.find(x => x.layouts.includes(id)); return t ? poseKey(t.id, DEFAULT_ROT[id]) : null; };
   const typeOf = id => TYPES.find(t => t.id === byId.get(id).type);
   const LINKS = [
@@ -101,8 +101,17 @@
   /* 11-30: the outer display only supports its default portrait for now — turning the phone (in bed, say) would keep
      reshuffling the page, which feels unstable and costs a lot to build. Any outer pose falls back to outer@0. */
   const OUTER_LOCK = 'The outer display stays in its default portrait for now: re-laying out the page on every turn of the phone (lying down, rolling over) feels unstable, and isn\u2019t worth the build cost without a real need.';
-  const lockOuter = id => (id && id.startsWith('outer@') ? 'outer@0' : id);
-  let state = (() => { let v = null; try { v = localStorage.getItem(STATE_KEY); } catch (e) {} v = byId.has(v) ? v : (poseOfLayout(v) || poseKey('outer', 0)); return v.startsWith('outer@') ? 'outer@0' : v; })();
+  /* 12-04: Split View exists only with the inner display in landscape — iPhone Duo has no upright Split View —
+     so the two Split arrangements do not turn upright either; an upright pose falls back to landscape. */
+  const SPLIT_LOCK = 'Split View only exists with the inner display in landscape: iPhone Duo has no upright Split View, so the device does not turn here.';
+  const lockPose = id => {
+    if (!id) return id;
+    if (id.startsWith('outer@')) return 'outer@0';
+    const m = /^(split(?:-l)?)@(\d+)$/.exec(id);
+    return m && +m[2] % 180 ? m[1] + '@0' : id;
+  };
+  const lockNote = type => (type === 'outer' ? OUTER_LOCK : type === 'split' || type === 'split-l' ? SPLIT_LOCK : null);
+  let state = (() => { let v = null; try { v = localStorage.getItem(STATE_KEY); } catch (e) {} v = lockPose(v); v = byId.has(v) ? v : (poseOfLayout(v) || poseKey('outer', 0)); return lockPose(v); })();
   let theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
   let target = null, running = false, epoch = 0;
   let current = null;   // page slug
@@ -396,12 +405,12 @@
         const on = k === p.type;
         b.setAttribute('aria-selected', String(on));
         b.tabIndex = on ? 0 : -1;
-        const s = byId.get(lockOuter(poseKey(k, p.rot)));
+        const s = byId.get(lockPose(poseKey(k, p.rot)));
         b.lastChild.textContent = `${s.w} × ${s.h}`;
       });
-      const locked = p.type === 'outer';
+      const note = lockNote(p.type), locked = !!note;
       rot.disabled = locked; rot.classList.toggle('is-locked', locked);
-      rot.title = locked ? OUTER_LOCK : `Rotate 90° · now ${p.rot}° · R`;
+      rot.title = locked ? note : `Rotate 90° · now ${p.rot}° · R`;
       deviceLabel.textContent = `iPhone Duo · ${p.w} × ${p.h}`;
     },
   };
@@ -443,7 +452,7 @@
      stepping through intermediate states. A new choice mid-move cancels the
      running one and starts from the state already applied. */
   function go(id) {
-    id = lockOuter(id);
+    id = lockPose(id);
     if (!byId.has(id)) return;
     target = id;
     menu.select(id);
@@ -501,7 +510,7 @@
   /* the shorter way round from one turn to another, in degrees (clockwise +) */
   const turn = (from, to) => { const d = (((byId.get(to).rot - byId.get(from).rot) % 360) + 540) % 360 - 180; return d === -180 ? 180 : d; };
   const layoutOf = id => byId.get(id).layout;
-  const EXTRA = ['book', 'split', 'pip', 'book-portrait', 'split-portrait', 'pip-portrait', 'split-l', 'split-l-portrait'];
+  const EXTRA = ['book', 'split', 'pip', 'book-portrait', 'pip-portrait', 'split-l'];
   /* Outer ⇄ inner: the device opens or closes like a book. Everything runs in
      the inner display's frame (its full size): one half swings 180° on the
      hinge; while it lies folded over the other half its back — the outer
@@ -636,10 +645,8 @@
       book: [['.duo-hinge', [{ opacity: 0 }, { opacity: 1 }]]],
       split: [['.duo-other', [{ transform: 'translateX(-104%)' }, { transform: 'none' }]], ['.duo-split-divider', [{ opacity: 0 }, { opacity: 1 }]]],
       pip: [['.duo-pip', [{ transform: 'translateY(-100%)' }, { transform: 'none' }]]],
-      'split-portrait': [['.duo-other', [{ transform: 'translateY(-104%)' }, { transform: 'none' }]], ['.duo-split-divider', [{ opacity: 0 }, { opacity: 1 }]]],
       'pip-portrait': [['.duo-pip', [{ transform: 'translateY(-100%)' }, { transform: 'none' }]]],
       'split-l': [['.duo-other', [{ transform: 'translateX(104%)' }, { transform: 'none' }]], ['.duo-split-divider', [{ opacity: 0 }, { opacity: 1 }]]],
-      'split-l-portrait': [['.duo-other', [{ transform: 'translateY(104%)' }, { transform: 'none' }]], ['.duo-split-divider', [{ opacity: 0 }, { opacity: 1 }]]],
     };
     /* same arrangement, other axis: the parts stay, the body turns */
     const sameType = typeOf(from) === typeOf(to);
