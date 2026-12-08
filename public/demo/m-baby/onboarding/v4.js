@@ -585,8 +585,10 @@ function renderLanding(api) {
     // 12-08: "折线匀速动吧，不用跟下面的update保持一致" — the line (and the number) run at one even speed over the whole run,
     // on their own; only the update list keeps the steep F curve. The nodes still pop as the line reaches them.
     // It is done just before step 1 hands over (TL), so the full line is on screen before the card moves on.
-    const TL = Math.max(2500, SEGMENTS[0] - 650 - entryLag - 200);
-    const prog = k => Math.min(SEG, Math.max(0, k) * (Math.max(3000, LINE_RUN - 650 - entryLag - 60) / TL) * SEG);
+    // 12-08 (2): "有点慢了…之前最后还能稳定一会儿" — the list and the line are both done ~1s before step 1 hands over, so the
+    // finished card holds still for a beat. HOLD = that still beat; the line ends a little before the list lands.
+    const HOLD = 1000, RUN1 = Math.max(2800, SEGMENTS[0] - 650 - entryLag - HOLD), TL = RUN1 - 250;
+    const prog = k => Math.min(SEG, Math.max(0, k) * (RUN1 / TL) * SEG);
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
     // (speed 0 → the line's speed), then it trails the line by half a step as before — same path, no kink.
@@ -603,7 +605,7 @@ function renderLanding(api) {
     fadeEl.style.top = `${tlBox.offsetTop}px`; fadeEl.style.opacity = '0';
     let blurQ = -1;
     let shownL = 0, shown = 0, popAt = -1e9, popLen = POP, lastOff = above[0], lastNow = 0, vS = 0;
-    const T = Math.max(3000, LINE_RUN - 650 - entryLag - 60);
+    const T = RUN1;
     // 12-04 (37): "别等update和return数字完全停止再上signal" — step 2 starts while the line is still slowing (about the
     // last 17% of the run); the line and the number carry on under it until they land.
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
