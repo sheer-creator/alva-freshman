@@ -583,6 +583,16 @@ function renderLanding(api) {
     const slowLeft = ms => { const x = Math.min(1, Math.max(0, (ms - DS) / (TEND - DS))); return SLOW * (1 - x) ** 2.2; };   // px still to go
     const runOff = f => SLOW + (lerp(above, f) - 0) * (1 - SLOW / Math.max(1, above[0]));   // the run, ending SLOW short of the top
     const prog = k => Math.min(SEG, Math.max(0, k) * (RUN1 / TL) * SEG);
+    // 12-08 (9): "折线最后也不要完全停下" — the line runs at one even speed through the story, then eases (B ms) down to a much
+    // slower even speed (R of it) and creeps on until the hand-off (TEND), where it reaches Now. Fraction of the axis at ms:
+    const LT0 = RUN1 - 450, LB = 700, LR = .12;
+    const lineV1 = 1 / (LT0 + (1 + LR) / 2 * LB + LR * Math.max(0, (SEGMENTS[0] - 650 - entryLag) - LT0 - LB));
+    const lineAt = ms => { const TE = SEGMENTS[0] - 650 - entryLag, v1 = lineV1, v2 = LR * v1;
+      if (ms <= LT0) return v1 * ms;
+      const x = Math.min(ms - LT0, LB), u = x / LB;   // cosine blend v1 → v2 over LB
+      let a = v1 * LT0 + v1 * x + (v2 - v1) * (x / 2 - LB / (2 * Math.PI) * Math.sin(Math.PI * u));
+      if (ms > LT0 + LB) a += v2 * Math.min(ms - LT0 - LB, TE - LT0 - LB);
+      return Math.min(1, a); };
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
     // (speed 0 → the line's speed), then it trails the line by half a step as before — same path, no kink.
@@ -626,13 +636,18 @@ function renderLanding(api) {
     // 12-04 (37): "别等update和return数字完全停止再上signal" — step 2 starts while the line is still slowing (about the
     // last 17% of the run); the line and the number carry on under it until they land.
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
+    const drawLine = now => { const p = Math.min(SEG, lineAt(now) * SEG);
+      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
+      const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
+      chartAt(p, pulse);
+      const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = p >= SEG ? RET_FINAL : pctText(rv);
+      return p < SEG || pulse > 0; };
     await tween(T, x => x, k => {
-      const p = Math.min(SEG, prog(k)), now = k * T;
+      const now = k * T, p = Math.min(SEG, lineAt(now) * SEG);
       // 12-08 (5): "最开始…先滚动一下，再快速滚动，不顺" — stepping through the versions (f) made the speed jump at each version
       // (they differ in height) and the old start crept, then rushed. The list now moves by pixels on one smooth curve
       // (LIST_E): one build-up, one peak, one landing; f is read back from the pixel position for the window height and Latest.
       const runPx = SLOW + (above[0] - SLOW) * (1 - LIST_E(Math.min(1, k))), f = invAbove(runPx);
-      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
       while (shownL + 1 < N && f >= shownL + .5) { tlItems[shownL].classList.remove('is-latest'); shownL++; tlItems[shownL].classList.add('is-latest'); }   // the list's own "Latest"   // middle nodes pop quicker (300ms), to keep up
       const off = runPx - SLOW + slowLeft(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
@@ -642,17 +657,15 @@ function renderLanding(api) {
       const q = Math.round(Math.min(3, vS * 3) * 2) / 2;   // CSS blur, 0…3px in 0.5px steps
       if (q !== blurQ) { blurQ = q; const fl = q ? `blur(${q}px)` : ''; tlItems.forEach(li => { li.style.filter = fl; }); }
       fadeEl.style.opacity = Math.min(1, Math.max(vS * 2.2, (now > DS ? slowLeft(now) : 0) / 8)).toFixed(2);   // soft top edge while the latest's top is still above
-      const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
-      chartAt(p, pulse);
-      const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = pctText(rv);
+      drawLine(now);
     }, live);
     if (!live()) return;
     tlItems.forEach(li => { li.style.filter = ''; });
-    num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
-    { const t1 = performance.now() - T;   // the slow drift goes on (into step 2 on a natural hand-off)
+    { const t1 = performance.now() - T;   // the slow list tail and the line's slow creep go on (into step 2 on a natural hand-off)
       const g = now => { if (!live()) return; const left = slowLeft(now - t1), tf = `translate3d(0,${(-left).toFixed(2)}px,0)`;
         tlItems.forEach(li => { li.style.transform = tf; }); fadeEl.style.opacity = Math.min(1, left / 8).toFixed(2);
-        if (left > 0) requestAnimationFrame(g); };
+        const more = drawLine(now - t1);
+        if (left > 0 || more) requestAnimationFrame(g); else { num.textContent = RET_FINAL; retTone(1); chartAt(SEG); } };
       requestAnimationFrame(g); }
   }
 
