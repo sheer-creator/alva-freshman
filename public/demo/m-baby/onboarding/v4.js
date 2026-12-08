@@ -532,7 +532,7 @@ function renderLanding(api) {
       const lr = li.getBoundingClientRect(), k = li.offsetHeight / lr.height || 1;
       const bottoms = rows.map(row => Math.max(...row.filter(Boolean).map(el => (el.getBoundingClientRect().bottom - lr.top) * k)));
       return { h: li.offsetHeight, top: centred(1), rows, bottoms }; });
-    tlShow(0); const y1 = Math.min(...geo.map(x => x.top)), y0 = y1; place(y0, 0);   // 12-04: one top for the whole step (centred for the tallest update)
+    tlShow(0); const y1 = Math.min(...geo.map(x => x.top)), y0 = y1; place(y0, 1);   // 12-08 (7): the return is open from the start (see below)   // 12-04: one top for the whole step (centred for the tallest update)
     if (api.reduced()) return settle(0);
     // 12-08 (6): "起速还是有顿挫感" — all of the list's setup (unhiding the five updates, their layers, the fade strip, a
     // forced layout) used to run in the very frame the list set off (a ~45ms frame). It now runs here, before the card
@@ -609,9 +609,10 @@ function renderLanding(api) {
     ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
     await sleep(650 + entryLag); if (!valid(t)) return;
     // The return opens under the author row and its line starts at once.
-    retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
-    retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
-    tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
+    // 12-08 (7): "第一段滚动后会顿一下再接第二段加速" — the return used to open here (900ms), pushing the update list down
+    // just as the list set off: the push (fast, then stopping) plus the list's slow start read as a first scroll, a
+    // pause, then the rush. The card now comes in with the return already open (+0.0%, the line at its start), so the
+    // only thing moving the list is its own scroll.
     // 12-04 (5): one run, one speed (MS per data point), no stops. The moment the line reaches an update's node,
     // the node pops (grows with a halo) and that update comes in on top of the card, pushing the old one down and out.
     // 12-04 (6): the line runs to the very end of step 1 (no stop at the end either): its speed is set so the run
