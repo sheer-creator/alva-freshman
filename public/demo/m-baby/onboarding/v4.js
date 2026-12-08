@@ -576,8 +576,11 @@ function renderLanding(api) {
     // 12-08 (4): "不要反向滚动，保持之前的方向，只是最后两秒速度非常慢，到切换第二步时刚好滚动到顶" — the fast run lands SLOW px
     // short of the top, and a slow approach (same direction) takes those last px over the step's last ~2.7s (starting
     // while the run is still landing, so the two speeds add up and never reverse), reaching the top exactly at the hand-off.
-    const SLOW = 26, TEND = SEGMENTS[0] - 650 - entryLag, DS = RUN1 - 700;
-    const slowLeft = ms => { const x = Math.min(1, Math.max(0, (ms - DS) / (TEND - DS))); return SLOW * (1 - x * x * (3 - 2 * x)); };   // px still to go
+    // 12-08 (8): "最后缓慢滚动的部分还要再往前走一点，最后一次update的时间出来得太晚" — less left for the slow part (18px) and it
+    // covers most of it early (ease-out), so the latest update's date row is in view soon after the run lands; the rest
+    // is a very slow creep to the top at the hand-off.
+    const SLOW = 18, TEND = SEGMENTS[0] - 650 - entryLag, DS = RUN1 - 700;
+    const slowLeft = ms => { const x = Math.min(1, Math.max(0, (ms - DS) / (TEND - DS))); return SLOW * (1 - x) ** 2.2; };   // px still to go
     const runOff = f => SLOW + (lerp(above, f) - 0) * (1 - SLOW / Math.max(1, above[0]));   // the run, ending SLOW short of the top
     const prog = k => Math.min(SEG, Math.max(0, k) * (RUN1 / TL) * SEG);
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
