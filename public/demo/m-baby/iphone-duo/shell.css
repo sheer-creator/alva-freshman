@@ -1056,12 +1056,7 @@ html[data-capture] .state-tabs { display: none !important; }
 .flap-cam { position: absolute; width: 37px; height: 37px; border-radius: 50%; background: #0b0b0d; box-shadow: inset 0 0 0 2px #1d1e22; }
 html[data-capture] .duo-flap { display: none !important; }
 
-/* upright postures: the hinge, the split and the video run across */
-:root[data-duo-state='split-portrait'] .duo-other, .duo-chrome[data-leaving='split-portrait'] .duo-other { display: block; left: 0; top: 0; width: 100%; height: 469.5px; background: #3b3b3d; }
-:root[data-duo-state='split-portrait'] .duo-split-divider, .duo-chrome[data-leaving='split-portrait'] .duo-split-divider {
-  display: flex; left: 0; top: 469.5px; width: 100%; height: 12px; align-items: center; justify-content: center; background: #f7f7f7;
-}
-:root[data-duo-state='split-portrait'] .duo-split-divider span, .duo-chrome[data-leaving='split-portrait'] .duo-split-divider span { width: 40px; height: 4px; }
+/* upright postures: the hinge and the video run across (12-04: Split View has no upright posture on iPhone Duo) */
 :root[data-duo-state='pip-portrait'] .duo-pip, .duo-chrome[data-leaving='pip-portrait'] .duo-pip { display: block; left: 0; top: 0; width: 100%; height: 196px; background: #000; color: #fff; }
 .st-rotate { flex: 0 0 auto; flex-direction: row; gap: 8px; border-left: 0.5px solid var(--line); }
 .st-rotate .st-rot-ico { font-size: 16px; line-height: 16px; }
@@ -1077,14 +1072,10 @@ html[data-capture] .duo-flap { display: none !important; }
 .tb-trigger:disabled { cursor: default; color: var(--n9); }
 .tb-trigger:disabled .tb-caret { opacity: 0.25; }
 
-/* Split View, Alva on the left / on top: the other app takes the far half */
+/* Split View, Alva on the left: the other app takes the far half */
 :root[data-duo-state='split-l'] .duo-other, .duo-chrome[data-leaving='split-l'] .duo-other { display: block; left: 481.5px; top: 0; width: 469.5px; height: 100%; background: #3b3b3d; }
 :root[data-duo-state='split-l'] .duo-split-divider, .duo-chrome[data-leaving='split-l'] .duo-split-divider { display: flex; left: 469.5px; top: 0; width: 12px; height: 100%; align-items: center; justify-content: center; background: #f7f7f7; }
-:root[data-duo-state='split-l-portrait'] .duo-other, .duo-chrome[data-leaving='split-l-portrait'] .duo-other { display: block; left: 0; top: 481.5px; width: 100%; height: 469.5px; background: #3b3b3d; }
-:root[data-duo-state='split-l-portrait'] .duo-split-divider, .duo-chrome[data-leaving='split-l-portrait'] .duo-split-divider { display: flex; left: 0; top: 469.5px; width: 100%; height: 12px; align-items: center; justify-content: center; background: #f7f7f7; }
-:root[data-duo-state='split-l-portrait'] .duo-split-divider span, .duo-chrome[data-leaving='split-l-portrait'] .duo-split-divider span { width: 40px; height: 4px; }
-/* upright Split View with Alva below: the system status stays at the top of the screen, in white over the other app */
-:root[data-duo-state='split-portrait'] .duo-status-v { filter: invert(1); }
+/* Alva on the left: the system status stays at the screen's right edge, in white over the other app */
 :root[data-duo-state='split-l'] .duo-status-v { filter: invert(1); }
 
 /* Apple continuous corners. A Figma corner of radius r with 60% smoothing is matched (within ~1.3% of r)

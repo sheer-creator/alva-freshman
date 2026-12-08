@@ -11,8 +11,16 @@
              their first item.
      book    455.5 | hinge 40 | 371.5 → two pages; a root without a
              selection gets an empty right page.
-   The rail (84) is drawn here: Back → Create → Tab Bar, under the system
-   status the stage draws. Figma: Duo 适配总表 (17123:135811).
+   The rail (84) is drawn here: Back on top, the tab group and Create at the
+   bottom, under the system status the stage draws. 12-03: unfolding keeps this
+   frame — the rail stays on the right with the same controls in the same
+   places as on the outer display; only the content area gets wider and lays
+   itself out by its width. So wherever there is a rail, Back is in the rail
+   and never at the top of a column; what the outer display shows there (Back,
+   or Close) is what the unfolded one shows there. 12-04: a page whose parent
+   level is on screen beside it, selected and switchable (list | detail,
+   Settings level one | level two), has no Back. Figma: Duo 适配总表
+   (17123:135811).
    ═══════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -54,7 +62,7 @@
   const LAYOUTS = {
     'outer-portrait':  { mode: 'single', rail: { x: 382, top: 174, bottom: 24 }, alva: 'page' },
     'outer-landscape': { mode: 'single', rail: { x: 594, top: 24, bottom: 82 }, alva: 'overlay' },
-    'inner-portrait':  { mode: 'single', rail: null, tabbar: true, corner: true, alva: 'overlay' },
+    'inner-portrait':  { mode: 'single', rail: null, tabbar: true, corner: true, alva: 'page' },
     'inner-landscape': { mode: 'two', rail: { x: 867, top: 124, bottom: 24 }, alva: 'tile' },
     'book':            { mode: 'book', rail: { x: 867, top: 124, bottom: 24 }, alva: 'tile' },
     'split':           { mode: 'single', rail: { x: 385.5, top: 124, bottom: 24 }, alva: 'page' },
@@ -64,25 +72,24 @@
     'outer-portrait-m':  { mode: 'single', rail: { x: 0, left: true, top: 24, bottom: 174 }, alva: 'page' },
     'outer-landscape-m': { mode: 'single', rail: { x: 0, left: true, top: 82, bottom: 24 }, alva: 'overlay' },
     /* the same postures turned upright: the hinge runs across the screen */
-    'book-portrait':   { mode: 'single', rail: null, tabbar: true, corner: true, alva: 'overlay' },   // upright Book = upright Inner, no special handling
-    'split-portrait':  { mode: 'single', rail: { x: 585, top: 24, bottom: 24 }, alva: 'overlay' },   // status is at the top of the screen, over the other app
-    /* Split View with Alva on the left (top when upright): the mirror of Split View — rail and status on the screen's left edge */
+    'book-portrait':   { mode: 'single', rail: null, tabbar: true, corner: true, alva: 'page' },   // upright Book = upright Inner, no special handling
+    /* Split View with Alva on the left: the mirror of Split View — the rail on the screen's left edge.
+       (12-04: no upright Split View — iPhone Duo only splits the inner display in landscape.) */
     'split-l':           { mode: 'single', rail: { x: 0, left: true, top: 24, bottom: 24 }, alva: 'page' },   // rail mirrored to the left edge; the system status stays on the screen's right edge, over the other app
-    'split-l-portrait':  { mode: 'single', rail: { x: 585, top: 124, bottom: 24 }, alva: 'overlay' },
-    'pip-portrait':    { mode: 'single', rail: null, tabbar: true, corner: true, alva: 'overlay' },
+    'pip-portrait':    { mode: 'single', rail: null, tabbar: true, corner: true, alva: 'page' },
   };
   const stateId = () => LAYOUTS[root.dataset.duo] ? root.dataset.duo : (innerWidth >= 900 ? 'inner-landscape' : 'outer-portrait');
 
   /* ── state ── */
   const fresh = () => ({
     tab: 'foryou',
-    stacks: { foryou: [{ v: 'feed' }], alva: [{ v: 'chat', id: 'tab' }], search: [{ v: 'search' }], me: [{ v: 'me' }] },
+    stacks: { foryou: [{ v: 'feed' }], leaderboard: [{ v: 'lb' }], alva: [{ v: 'chat', id: 'tab' }], me: [{ v: 'me' }] },   // 12-07: For You · Leaderboard · Alva · Me — Search is For You's second level
     feedTab: 'foryou', topic: 'All', period: '7D', q: '', searchTab: 'people', recent: ['NVDA', 'chamath'],
     saved: {}, follow: { satya: true }, sw: { x: true, tg: true, dc: false, notif: true, improve: true, ai: true }, chats: {}, quoteOff: {}, peopleDismissed: false, profTab: 'Thesis', pop: null, toast: null,
   });
   let S = fresh();
   const stack = () => S.stacks[S.tab];
-  const keyOf = v => v ? v.v + ':' + (v.id || '') + (v.v === 'feed' ? ':' + S.feedTab : '') : '';
+  const keyOf = v => v ? v.v + ':' + (v.id || '') + (v.v === 'feed' ? ':' + S.feedTab : '') + (v.v === 'search' ? ':' + (S.q ? 'r' : 'd') : '') : '';
 
   /* ── parts ── */
   function avatar(pid, size) {
@@ -142,7 +149,7 @@
         <p class="body ${ctx.clamp ? 'clamp' : ''}">${t.title ? esc(t.body[0]) : bodyText}</p>
       </div>
       ${charts(t, 8)}${pics(t, 8)}
-      ${ctx.compact ? '' : `<div class="acts"><button class="ask" data-act="ask" data-id="${id}">${I('chat-ai-l', 'ic-16')}Ask Alva</button>
+      ${ctx.compact ? '' : `<div class="acts"><button class="ask" data-act="toast" data-id="Remix is not part of this demo">${I('remix-l', 'ic-16')}Remix</button>
         <button class="${S.saved[id] ? 'on' : ''}" data-act="save" data-id="${id}">${I(S.saved[id] ? 'bookmark-f' : 'bookmark-l', 'ic-16')}${saves(id)}</button></div>`}
     </article>`;
   }
@@ -155,26 +162,36 @@
   }
 
   /* ── views ── */
-  function titleTabs(lb) {
-    return `<div class="title-tabs"><button class="${lb ? '' : 'on'}" data-act="feedTab" data-id="foryou">For You</button><button class="${lb ? 'on' : ''}" data-act="feedTab" data-id="leaderboard">Leaderboard</button><button class="tt-inbox" data-act="toast" data-id="Inbox" aria-label="Inbox">${I('notification-l')}</button></div>`;   // 11-27: the bell, as on mobile
+  /* 12-07: For You | Tracking as the title tabs (Leaderboard is its own tab). 12-08: the buttons on a page's top bar
+     are Liquid Glass 48 — search and the bell are two separate buttons; where the page sits alone beside a rail
+     they move into the rail (top group) and the top bar keeps only the title. */
+  const gBtn = (act, ic, label, id) => `<button class="gbtn glass-rail" data-act="${act}"${id ? ` data-id="${id}"` : ''} aria-label="${label}">${I(ic)}</button>`;
+  function titleTabs(ctx) {
+    const tr = S.feedTab === 'tracking';
+    const btns = ctx && ctx.headBtns ? `<span class="tb-right">${gBtn('search', 'search-l1', 'Search')}${gBtn('toast', 'notification-l', 'Notifications', 'Notifications are not part of this demo')}</span>` : '';
+    return `<div class="title-tabs"><button class="${tr ? '' : 'on'}" data-act="feedTab" data-id="foryou">For You</button><button class="${tr ? 'on' : ''}" data-act="feedTab" data-id="tracking">Tracking</button>${btns}</div>`;
   }
-  const feedIds = () => D.feed.filter(id => id === 'people' ? !S.peopleDismissed && S.topic === 'All' : S.topic === 'All' || (D.theses[id].topics || []).includes(S.topic));
+  const feedIds = () => S.feedTab === 'tracking'
+    ? D.feed.filter(id => id !== 'people' && (S.follow[D.theses[id].author] || S.saved[id]))
+    : D.feed.filter(id => id === 'people' ? !S.peopleDismissed : true);
   const lbIds = () => { const ids = D.leaderboard.slice(); if (S.period === '1D') ids.reverse(); if (S.period === '30D') ids.push(ids.shift()); return ids; };
 
+  function lbView(v, ctx) {
+    const share = ctx.headBtns ? `<span class="tb-right">${gBtn('toast', 'share-l', 'Share', 'Share sheet')}</span>` : '';
+    const head = `<div class="lb-head"><div class="title-tabs lb-title"><span class="t-m24">Leaderboard</span>${share}</div><div class="lb-pills">${['1D', '7D', '30D', 'All'].map(p => `<button class="pill ${S.period === p ? 'on' : ''}" data-act="period" data-id="${p}">${p}</button>`).join('')}</div>
+      <button class="rules" data-act="rules">${I('explain-l', 'ic-14')}<span>Ranking rules</span></button></div>`;
+    const body = lbIds().map((id, i) => {
+      const t = D.theses[id];
+      return `<article class="lb-row ${ctx.selected === id ? 'sel' : ''}" data-act="open" data-id="${id}"><div class="lb-rank">${i + 1}</div>
+        <div class="lb-mid"><div class="lb-who">${avatar(t.author, 20)}<span class="ell">${esc(D.people[t.author].name)}</span></div><p class="lb-title">${esc(t.title)}</p>
+        <div class="lb-tks">${t.tickers.map(([s, d]) => tk(s, d)).join('')}${t.more ? `<span class="tk more">+${t.more}</span>` : ''}</div></div><div class="lb-ret">${t.lb}</div></article>`;
+    }).join('') + '<div style="height:120px"></div>';
+    return { head, body };
+  }
   function feedView(v, ctx) {
-    if (S.feedTab === 'leaderboard') {
-      const head = `<div class="lb-head">${titleTabs(true)}<div class="lb-pills">${['1D', '7D', '30D', 'All'].map(p => `<button class="pill ${S.period === p ? 'on' : ''}" data-act="period" data-id="${p}">${p}</button>`).join('')}</div>
-        <button class="rules" data-act="rules">${I('explain-l', 'ic-14')}<span>Ranking rules</span></button></div>`;
-      const body = lbIds().map((id, i) => {
-        const t = D.theses[id];
-        return `<article class="lb-row ${ctx.selected === id ? 'sel' : ''}" data-act="open" data-id="${id}"><div class="lb-rank">${i + 1}</div>
-          <div class="lb-mid"><div class="lb-who">${avatar(t.author, 20)}<span class="ell">${esc(D.people[t.author].name)}</span></div><p class="lb-title">${esc(t.title)}</p>
-          <div class="lb-tks">${t.tickers.map(([s, d]) => tk(s, d)).join('')}${t.more ? `<span class="tk more">+${t.more}</span>` : ''}</div></div><div class="lb-ret">${t.lb}</div></article>`;
-      }).join('') + '<div style="height:56px"></div>';
-      return { head, body };
-    }
-    const head = `${titleTabs(false)}<div class="feed-head"><div class="pill-rail"><div class="pill-track">${D.topics.map(t => `<button class="pill ${S.topic === t ? 'on' : ''}" data-act="topic" data-id="${t}">${t}</button>`).join('')}</div><button class="browse" data-act="toast" data-id="All categories">${I('arrow-down-l2', 'ic-12')}</button></div></div>`;
-    const body = feedIds().map(id => id === 'people' ? people() : card(id, ctx)).join('') + '<div style="height:56px"></div>';
+    const head = `<div class="feed-top">${titleTabs(ctx)}</div>`;
+    const ids = feedIds();
+    const body = (ids.length ? ids.map(id => id === 'people' ? people() : card(id, ctx)).join('') : '<p class="empty-res">Theses from people you follow and theses you bookmark show up here.</p>') + '<div style="height:120px"></div>';
     return { head, body };
   }
 
@@ -207,10 +224,11 @@
       : '<div class="sig-list"><p class="sig-empty">Signal monitoring hasn’t been run for this thesis yet.</p></div>';
     const title = t.title ? `<h2 class="d-title">${esc(t.title)}</h2>` : '';
     const body = `${ret}${title}${upd}${hist}${tabs}${sigs}<div style="height:106px"></div>`;
-    const saveGroup = `<div class="g-save glass"><button class="${S.saved[v.id] ? 'on' : ''}" data-act="save" data-id="${v.id}">${I(S.saved[v.id] ? 'bookmark-f' : 'bookmark-l')}${saves(v.id)}</button><button class="share" data-act="toast" data-id="Share sheet">${I('share-l')}</button></div>`;
-    const after = ctx.askOpen
-      ? `<div class="d-actions only-save">${saveGroup}</div>`
-      : `<div class="d-actions"><button class="g-ask glass" data-act="ask" data-id="${v.id}">${I('chat-ai-l')}Ask Alva</button>${saveGroup}</div>`;
+    /* 12-07/08: one Liquid Glass capsule (Ask Alva · Remix · Save · Share, equal), 21 from the column's sides and
+       the screen bottom, at most 400 wide and centred. Beside Ask (already open) it drops Ask Alva. With a rail and
+       this thesis the current page, the actions move to the rail instead. */
+    const on = !!S.saved[v.id];
+    const after = ctx.railActs ? '' : `<div class="d-bar"><div class="d-cap glass">${ctx.askOpen ? '' : `<button data-act="ask" data-id="${v.id}">${I('chat-ai-l', 'ic-20')}<span>Ask Alva</span></button>`}<button data-act="toast" data-id="Remix is not part of this demo">${I('remix-l', 'ic-20')}<span>Remix</span></button><button class="${on ? 'on' : ''}" data-act="save" data-id="${v.id}">${I(on ? 'bookmark-f' : 'bookmark-l', 'ic-20')}<span>${saves(v.id)}</span></button><button data-act="toast" data-id="Share sheet">${I('share-l', 'ic-20')}<span>Share</span></button></div></div>`;
     return { head, body, after };
   }
 
@@ -219,18 +237,12 @@
     const log = S.chats[v.id] || (S.chats[v.id] = [{ who: 'a', text: D.greeting.join('\n') }]);
     let left = '<span class="side"></span>', right = '<span class="side"></span>';
     const btn = (act, ic, label) => `<button class="side glass-rail" data-act="${act}" aria-label="${label}">${I(ic)}</button>`;
-    /* 11-26: a conversation from a thesis keeps Close beside Alva, both on the left (the drawer has no
-       Close: tap the dimmed page). Expand / Collapse always sit on Alva's row, at the right (never in the rail);
-       beside a thesis with a rail, the rail's Back closes Ask. The Alva tab page keeps Chat history; the rail takes it there. */
-    const page = ctx.chatMode === 'page' && !v.full;   // its own page on narrow windows: Back is in the rail
-    const lead = fromThesis && !page;
-    if (lead) {
-      left = (ctx.chatMode === 'overlay' || ctx.askTile) && !v.full ? '' : btn('closeChat', 'close-l1', 'Close Ask Alva');   // beside a thesis with a rail, the rail's Back closes it
-      right = v.full ? btn('foldChat', 'foldd-l', 'Restore page and conversation')
-        : ctx.noExpand ? `<button class="side glass-rail is-off" disabled aria-disabled="true" aria-label="Expand conversation (not available on a half-folded screen)">${I('unfold-l')}</button>`
-        : btn('expandChat', 'unfold-l', 'Expand conversation');
-    } else if (!fromThesis && !ctx.listBeside) left = btn('chatList', 'menu-l', 'Chat history');   // 11-26: top left, beside Alva, also next to a rail
-    if (page && ctx.railTask) left = right = '<span class="side"></span>';
+    /* 12-08: with a rail, Ask's header is Alva alone — Back (close) and Expand / Collapse are in the rail. Without a
+       rail (the upright inner display, a Tab Bar layout) Ask from a thesis is a full-width second page: Close + Alva,
+       and there is nothing to expand. The Alva tab keeps Chat history at its top left. */
+    const lead = fromThesis && !ctx.hasRail;
+    if (lead) left = btn('closeChat', 'close-l1', 'Close Ask Alva');
+    else if (!fromThesis && !ctx.listBeside) left = btn('chatList', 'menu-l', 'Chat history');
     const head = ctx.noHead ? '' : `<header class="chat-h ${v.full ? 'full' : ''}${lead ? ' lead' : ''}">${left}<div class="mid"><div class="capsule glass-rail"><img src="assets/icons/logo-portrait.svg" alt="">Alva</div></div>${right}</header>`;
     const msgs = `<div class="t-div">11:48 PM</div>` + log.map((m, i) => m.who === 'a'
       ? `<div class="bub-a"><div class="${m.typing && i === log.length - 1 ? 'typing' : ''}">${esc(m.shown != null ? m.shown : m.text)}</div></div>`
@@ -241,7 +253,7 @@
       const first = (t.title || t.body[0]).split(/(?<=\.)\s/)[0];
       quote = `<div class="q-text"><span class="q-bar"></span><p>${esc(D.people[t.author].name)}: “${esc(first)}”</p><button type="button" data-act="unquote" data-id="${v.id}" aria-label="Remove quote">${I('close-l1', 'ic-14')}</button></div>`;
     }
-    const box = `<div class="chatbox-f"><form class="chatbox" data-chat="${v.id}">${quote}<div class="in-row"><button type="button" class="sq" data-act="toast" data-id="Attachments">${I('add-l2', 'ic-16')}</button><textarea name="q" rows="1" autocomplete="off" placeholder="Ask Alva, hold to talk"></textarea><button type="button" class="sq voice" data-act="toast" data-id="Hold to talk">${I('voice-wave-l', 'ic-16')}</button><button type="submit" class="send" aria-label="Send">${I('arrow-up-l1', 'ic-16')}</button></div></form></div>`;
+    const box = `<div class="chatbox-f"><form class="chatbox" data-chat="${v.id}">${quote}<div class="in-row"><button type="button" class="sq" data-act="toast" data-id="Attachments" aria-label="Attach">${I('add-l2', 'ic-16')}</button><textarea name="q" rows="1" autocomplete="off" placeholder="Ask Alva"></textarea><button type="submit" class="send" aria-label="Send">${I('arrow-up-l1', 'ic-16')}</button></div></form></div>`;
     return { chat: `<div class="chat">${head}<div class="chat-body">${msgs}</div>${box}</div>` };
   }
 
@@ -284,8 +296,8 @@
     const U = D.updates, W = ctx.w, flush = ctx.flushPlot;
     const th = D.theses[v.id] || D.theses.gavin, [uS, uD] = th.tickers[0] || ['GOOGL', 'up'], uChart = D.chart[uS];
     const head = ctx.back
-      ? `<header class="au-bar with-back">${backBtn('back')}<p class="t-r16 ell">All updates</p></header>`
-      : `<header class="au-bar"><p class="t-r16 ell">All updates</p></header>`;
+      ? `<header class="au-bar with-back">${backBtn('back')}<p class="t-m24 ell">All updates</p></header>`
+      : `<header class="au-bar"><p class="t-m24 ell">All updates</p></header>`;
     const plotW = flush ? W - 20 : W - 36;
     const ret = `<div class="au-ret"><div class="au-ret-h"><span class="c-n5">${U.range}</span><span class="c-m3">${U.ret}</span></div>
       <div class="au-ret-c" style="padding-left:${flush ? 0 : 20}px">${auChart(plotW)}</div><div class="au-axis"><span>${U.since}</span><span>Now</span></div></div>`;
@@ -304,16 +316,21 @@
   }
   function searchView(v, ctx) {
     const W = ctx.w;
-    const head = `<div class="title-bar"><p class="t-m24">Search</p></div>`;
-    const input = `<div class="s-entry" style="${S.q ? 'padding-bottom:12px' : ''}"><label class="s-input ${S.q ? 'active' : ''}">${I('search-l', 'ic-16')}<input id="q" value="${esc(S.q)}" placeholder="Search tickers or people" autocomplete="off">${S.q ? `<button class="clr" data-act="clearQ" aria-label="Clear">${I('close-f2', 'ic-16')}</button>` : ''}</label></div>`;
+    /* 12-08 (Apple Music): the title and a grey capsule field (48) sit together; once the page scrolls the title
+       goes and the field stays at the top in the control row as Liquid Glass. Results: the Watchlist / People tabs
+       are pinned with it, their underline is the only line. */
+    const input = `<div class="s-entry"><label class="s-input ${S.q ? 'active' : ''}">${I('search-l', 'ic-16')}<input id="q" value="${esc(S.q)}" placeholder="Search tickers or people" autocomplete="off">${S.q ? `<button class="clr" data-act="clearQ" aria-label="Clear">${I('close-f2', 'ic-16')}</button>` : ''}</label></div>`;
+    const sback = ctx.back && !ctx.hasRail ? backBtn('back') : '';
+    const head = `<div class="s-head"><div class="title-bar${sback ? ' with-back' : ''}">${sback}<p class="t-m24">Search</p></div>${input}</div>`;
     let body;
     if (!S.q) {
       const inner = W - 36;
-      const colW = inner >= 564 ? 270 : inner;
+      const fit = Math.floor((W - 44 - 48) / 3);   // 12-08: wide single column — three columns fill the width
+      const colW = fit >= 240 ? fit : inner >= 564 ? 270 : inner;
       const cols = [D.trending.slice(0, 3), D.trending.slice(3, 6), D.trending.slice(6, 9)];
       const pc = inner >= 552 ? 3 : 2;
       const recent = S.recent.map(r => `<div class="r-tag"><span class="lbl" data-act="${D.people[r] ? 'profile' : 'toast'}" data-id="${D.people[r] ? r : r + ' ticker page is not part of this demo'}">${D.people[r] ? avatar(r, 16) : (D.logo[r] ? `<img class="tk-logo" src="${D.logo[r]}" alt="">` : '')}<span class="ell">${D.people[r] ? D.people[r].name : r}</span></span><button class="x" data-act="unrecent" data-id="${r}" aria-label="Remove">${I('close-l1', 'ic-14')}</button></div>`).join('');
-      body = `${input}<div class="s-mods ${S.recent.length ? '' : 'no-recent'}">
+      body = `<div class="s-mods ${S.recent.length ? '' : 'no-recent'}">
         ${S.recent.length ? `<div><div class="s-heading"><span class="grow">Recent</span><button data-act="clearRecent">Clear</button></div><div class="recent">${recent}</div></div>` : '<div></div>'}
         <div><div class="s-heading plain">Trending tickers</div><div class="tick-cols">${cols.map(c => `<div class="tick-col" style="width:${colW}px">${c.map(tickRow).join('')}</div>`).join('')}</div></div>
         <div><div class="s-heading plain">People to follow</div><div class="people-grid" style="grid-template-columns:repeat(${pc},minmax(0,1fr))">${D.peopleToFollow.map(pid => { const p = D.people[pid]; return `<div class="pcard" data-act="profile" data-id="${pid}"><div class="pcard-top">${avatar(pid, 32)}${followBtn(pid)}</div><div><div class="pc-name"><p class="t-m14 ell">${p.name}</p>${p.bot ? I('bot-l', 'ic-14') : ''}</div><p class="pc-role">${p.bot ? p.handle : p.role}</p></div></div>`; }).join('')}</div></div>
@@ -326,7 +343,7 @@
       const rows = S.searchTab === 'people'
         ? (ppl.length ? ppl.map(pid => { const p = D.people[pid]; return `<div class="person ${ctx.selected === pid ? 'sel' : ''}" data-act="profile" data-id="${pid}"><div>${avatar(pid, 32)}<div class="grow"><p class="t-m14 ell">${p.name}</p><p class="t-r12 c-n5 ell">${p.handle || p.role}</p></div>${followBtn(pid)}</div></div>`; }).join('') : `<p class="empty-res">No people match “${esc(S.q)}”</p>`)
         : (tks.length ? `<div style="padding:0 16px 0 20px">${tks.map(tickRow).join('')}</div>` : `<p class="empty-res">No tickers match “${esc(S.q)}”</p>`);
-      body = input + tabs + rows;
+      return { head: head.replace('</div></div>', '</div>' + tabs + '</div>').replace(/<\/div>$/, ''), body: rows, cls: 'has-tabs' };
     }
     return { head, body };
   }
@@ -344,15 +361,22 @@
   }
   function profileView(v, ctx) {
     const pid = v.id;
-    const head = `<header class="prof-bar"><div class="left">${ctx.back ? `${backBtn('back')}` : ''}</div><div class="grow"></div><div class="right">${followBtn(pid)}<button class="icon-btn" data-act="toast" data-id="Share sheet">${I('share-l')}</button></div></header>`;
+    /* 12-08: a visitor's profile has no top bar. With a rail, Share is in the rail under Back; without one, Back and
+       Share float as glass buttons at the top corners. Follow / Following is a glass button at the bottom, sized to
+       its label, centred, 21 from the screen bottom. */
+    const head = ctx.hasRail ? '' : `<header class="prof-float">${ctx.back ? backBtn('back') : '<span></span>'}${gBtn('toast', 'share-l', 'Share', 'Share sheet')}</header>`;
+    const fol = S.follow[pid];
     const ids = D.profileTheses[pid] || [];
     const body = profileHead(pid) + `<div class="u-tabs"><button class="on">Active</button><button data-act="toast" data-id="Archived">Archived</button></div>`
-      + (ids.length ? ids.map(id => card(id, { pos: ctx.pos, selected: ctx.selected })).join('') : '<p class="empty-res">No public theses yet.</p>') + '<div style="height:64px"></div>';
-    return { head, body };
+      + (ids.length ? ids.map(id => card(id, { pos: ctx.pos, selected: ctx.selected })).join('') : '<p class="empty-res">No public theses yet.</p>') + '<div style="height:96px"></div>';
+    const after = `<div class="follow-bar"><button class="gtext glass-rail${fol ? '' : ' prominent'}" data-act="follow" data-id="${pid}">${fol ? 'Following' : 'Follow'}</button></div>`;
+    return { head, body, after, cls: ctx.hasRail ? 'no-head' : 'float-head' };
   }
   function meView(v, ctx) {
-    const head = `<header class="me-bar"><p class="t-m24 grow ell">Me</p><button class="invite" data-act="toast" data-id="Invite friends">${I('user-circle-plus-l', 'ic-14')}Invite</button>
-      <button class="icon-btn" data-act="toast" data-id="Share profile">${I('share-l')}</button><button class="icon-btn" data-act="toast" data-id="Inbox">${I('inbox-l')}<span class="unread"></span></button><button class="icon-btn" data-act="settings">${I('settings-l')}</button></header>`;
+    /* 12-08: glass buttons — Invite (text), Share, and Inbox | Settings as one group; beside a rail as the only page,
+       Inbox, Settings and Share are in the rail and Invite stays here */
+    const more = ctx.railNav ? '' : `${gBtn('toast', 'share-l', 'Share', 'Share profile')}<span class="ggroup glass-rail"><button data-act="toast" data-id="Inbox is not part of this demo" aria-label="Inbox">${I('inbox-l')}<span class="unread"></span></button><button data-act="settings" aria-label="Settings">${I('settings-l')}</button></span>`;
+    const head = `<header class="me-bar"><p class="t-m24 grow ell">Me</p><span class="tb-right"><button class="gtext glass-rail" data-act="toast" data-id="Invite friends">Invite</button>${more}</span></header>`;
     const kyb = `<div class="kyb-wrap"><div class="kyb"><div class="kyb-h"><p class="t-m14 grow">Let Alva know you better</p><span class="kyb-prog"><i class="on"></i><i></i><i></i></span><span class="c-n5">${I('arrow-up-l2', 'ic-14')}</span></div>
         <div class="kyb-step"><img src="assets/icons/x-36.svg" width="36" height="36" alt=""><div class="grow"><p class="t-m14">Your X account</p><p class="t-r12 c-n5 ell">Bring in people you already follow</p></div><button class="go" data-act="toast" data-id="Connect X">${I('arrow-right-l1', 'ic-14')}</button></div>
         <div class="kyb-step"><span class="lg">${I('bot-l')}</span><div class="grow"><p class="t-m14">Your AI agent</p><p class="t-r12 c-n5 ell">Claude, Codex, Grok bot, Muse and more</p></div><button class="go" data-act="toast" data-id="Connect an agent">${I('arrow-right-l1', 'ic-14')}</button></div></div>
@@ -375,8 +399,8 @@
   ];
   function setHead(title, ctx) {
     return ctx.back
-      ? `<header class="set-bar with-back">${backBtn('back')}<p class="t-r16 ell">${title}</p></header>`
-      : `<header class="set-bar"><p class="t-r16 ell">${title}</p></header>`;
+      ? `<header class="set-bar with-back">${backBtn('back')}<p class="t-m24 ell">${title}</p></header>`
+      : `<header class="set-bar"><p class="t-m24 ell">${title}</p></header>`;
   }
   function settingsView(v, ctx) {
     const sel = ctx.selected;
@@ -429,6 +453,7 @@
   function renderView(v, ctx) {
     switch (v.v) {
       case 'feed': return feedView(v, ctx);
+      case 'lb': return lbView(v, ctx);
       case 'detail': return detailView(v, ctx);
       case 'chat': return chatView(v, ctx);
       case 'chats': return chatsView(v, ctx);
@@ -446,24 +471,25 @@
 
   /* ── layout ── */
   function autoFirst() {
-    const ids = S.feedTab === 'leaderboard' ? lbIds() : feedIds().filter(x => x !== 'people');
+    const ids = stack()[0].v === 'lb' ? lbIds() : feedIds().filter(x => x !== 'people');
     return ids.length ? { v: 'detail', id: ids[0], auto: true } : null;
   }
   const emptyOf = v => { const e = EMPTY[v.v] || EMPTY.chat; return { v: 'empty', t: e[0], s: e[1] }; };
   /* A conversation opened from a thesis that takes the whole content (a page on narrow windows, or
-     expanded) is a task page: the rail drops the destinations and Create and carries the chat's own
-     controls — Back on top, Collapse under it when expanded; the content keeps only the Alva capsule
-     on top and the chat box at the bottom. */
+     expanded) is a task page: the rail drops the destinations and Create and keeps only Back, which
+     closes the conversation; the content keeps the Alva capsule on top (Collapse on its row, at the
+     right, when expanded) and the chat box at the bottom. */
   function chatTask(P) { return !!(P.L.rail && P.panes.length === 1 && P.panes[0].view.v === 'chat' && P.panes[0].view.id !== 'tab' && !P.sheet); }
-  /* 11-26: the chat's own header buttons move into the rail wherever the chat sits against it.
-     task — a full-content chat from a thesis: Back (+ Collapse when expanded), no tabs or Create.
-     (the drawer is modal: the scrim covers the rail as well, and Expand stays at the drawer's top right)
-     tile — Ask beside a thesis, next to a right-hand rail: Close and Expand on top, tabs and Create stay.
-     (the Alva tab page keeps Chat history at its top left, beside Alva) */
+  /* 12-03: wherever there is a rail, Back is in the rail — the same place on the inner display in landscape as on
+     the outer display — and nowhere else (12-04: a page whose parent level is on screen beside it has none):
+     task — a full-content chat from a thesis (its own page, or expanded): Back only, no tabs or Create.
+     tile — Ask beside a thesis: Back (closes Ask), tabs and Create stay; Expand sits on Alva's row.
+     (the drawer is modal: the scrim covers the rail as well, and Expand stays at the drawer's top right;
+      the Alva tab page keeps Chat history at its top left, beside Alva) */
   function railCtl(P) {
     const r = P.L.rail; if (!r) return null;
     const BTN = { close: ['closeChat', 'close-l1', 'Close Ask Alva'], expand: ['expandChat', 'unfold-l', 'Expand conversation'], fold: ['foldChat', 'foldd-l', 'Restore page and conversation'], hist: ['toast', 'menu-l', 'Chat history', 'Chat history is not part of this demo'] };
-    if (chatTask(P)) return { kind: 'task', full: !!P.panes[0].view.full, items: [] };   // 11-26: Close beside Alva, Collapse on Alva's row at the right
+    if (chatTask(P)) return { kind: 'task', full: !!P.panes[0].view.full, items: [] };   // Back only; when expanded, Collapse is on Alva's row at the right
     if (P.sheet) return null;   // 11-26: the drawer is modal — the scrim covers the rail too; Expand sits at the drawer's top right
     const last = P.panes[P.panes.length - 1];
     /* 11-26: Ask beside a thesis — the rail keeps Back (closes Ask); Expand sits at the chat's top right */
@@ -473,29 +499,70 @@
     const P = planBase();
     { const st = stack(); P.alvaRoot = st.length === 1 && st[0].v === 'chat' && st[0].id === 'tab'; P.canBeside = P.L.mode === 'two' || P.L.mode === 'book'; P.push = P.alvaRoot && S.chatList && !P.canBeside ? Math.min(382, P.CW - 56) : 0; }
     P.OX = P.L.rail && P.L.rail.left ? 84 : 0;
+    chromeOf(P);
     /* A rail that cannot hold everything (PiP: 473 tall, status on top) compresses the way the
        system's own bars do (HIG, iPhone Duo › compression): Back and Create keep their places and
        the tab group minimises to one button showing the current tab; tapping it opens the group
        upward, choosing a tab closes it. Nothing leaves the column. */
     const r = P.L.rail;
     if (r && !r.left && !r.flip) {
-      const c = railCtl(P), n = (P.railBack ? 1 : 0) + (c && c.kind !== 'sheet' && c.kind !== 'task' ? c.items.length : 0);
-      if (n) P.tabsMin = r.top + n * 62 + 48 + 14 + 212 + r.bottom > innerHeight;
+      const n = (P.railBack ? 1 : 0) + (P.railTop ? P.railTop.length : 0);
+      if (n && P.railNav) P.tabsMin = r.top + n * 62 + 48 + 14 + 212 + r.bottom > innerHeight;
     }
     if (P.OX) P.panes.forEach(p => { p.x += P.OX; });
     return P;
   }
-  const LIST_ROOTS = ['feed', 'search', 'me'];   // roots whose list stays on the left and shows its selection
+  const LIST_ROOTS = ['feed', 'lb', 'me'];
+  /* 12-08 (Hugo): where things go.
+     · Back in the rail means this is not a first-level page, so the rail drops the tabs and ＋.
+     · A first-level page alone beside the rail: the rail is its tab bar (tabs + ＋ at the bottom) and holds the
+       page's own buttons in its top group — For You: search, bell · Leaderboard: share · Me: inbox, settings, share
+       (Invite stays on the top bar).
+     · A first-level page shown as the left column beside something (list | detail): it keeps everything it has
+       on the phone — its top-bar buttons and its own Tab Bar with ＋ — and the rail serves the right column.
+     · The current page's actions go to the rail: a thesis — Ask Alva · Remix · Save (count) · Share at the
+       bottom; a visitor's profile — Share under Back; Ask Alva — Expand (Collapse when expanded) under Back
+       (not on the outer display). The page beside Ask keeps its own bottom bar. */
+  const canExpand = () => !/^outer|^split/.test(stateId());
+  function chromeOf(P) {
+    const st = stack(), cur = st[st.length - 1], r = P.L.rail;
+    P.cur = cur;
+    P.rootLeft = P.panes.length === 2 && P.panes[0].view === st[0] && LIST_ROOTS.includes(st[0].v);
+    if (P.pair) P.railBack = !!r;
+    if (P.rootLeft) P.railBack = !!r && st.length > 2 && !P.askTile;
+    P.railNav = !!r && !P.railBack && !P.rootLeft && !P.sheet;
+    const top = [];
+    if (P.railNav && st.length === 1) {
+      if (st[0].v === 'feed') top.push(['search', 'search-l1', 'Search'], ['toast', 'notification-l', 'Notifications', 'Notifications are not part of this demo']);
+      if (st[0].v === 'lb') top.push(['toast', 'share-l', 'Share', 'Share sheet']);
+      if (st[0].v === 'me') top.push(['toast', 'inbox-l', 'Inbox', 'Inbox is not part of this demo', true], ['settings', 'settings-l', 'Settings'], ['toast', 'share-l', 'Share', 'Share profile']);
+    }
+    if (r && cur.v === 'profile') top.push(['toast', 'share-l', 'Share', 'Share sheet']);
+    if (r && cur.v === 'chat' && cur.id !== 'tab' && !P.sheet && canExpand()) top.push(cur.full ? ['foldChat', 'foldd-l', 'Collapse'] : ['expandChat', 'unfold-l', 'Expand']);
+    P.railTop = r ? top : [];
+    if (r && !r.left && cur.v === 'chat' && cur.id !== 'tab' && !P.sheet) P.railClear = true;   // the input runs under the rail to 21 from the screen edge
+    const last = P.panes[P.panes.length - 1];
+    P.railActs = !!r && !P.railNav && !P.askTile && !P.sheet && last && last.view.v === 'detail' ? last.view.id : null;
+  }   // roots whose list stays on the left and shows its selection
+  /* Settings: level one and level two side by side wherever the window is wide enough (W ≥ 594) — [level one, level two x, level two w] */
+  /* 12-08: the inner display held upright never splits into columns — Settings is one column there too */
+  const setCols = () => ({ 'inner-landscape': [382, 382, 485], 'book': [455.5, 495.5, 371.5], 'pip': [382, 382, 485] }[stateId()]);
   function planBase() {
     const L = LAYOUTS[stateId()];
     const st = stack(), t = st[st.length - 1], below = st[st.length - 2];
     const W = innerWidth, CW = L.rail ? (L.rail.left ? W - 84 : L.rail.x) : W;
-    const SETW = { 'outer-landscape': [240, 240, 354], 'inner-portrait': [260, 260, 409], 'inner-landscape': [382, 382, 485], 'book': [455.5, 495.5, 371.5], 'pip': [382, 382, 485], 'pip-portrait': [260, 260, 409], 'book-portrait': [260, 260, 409] }[stateId()];
+    const SETW = setCols();
     const setTop = t.v === 'settings' || ((t.v === 'account' || t.v === 'general') && below && below.v === 'settings');
     if (setTop && SETW) {
       const left = t.v === 'settings' ? t : below, right = t.v === 'settings' ? { v: 'account', auto: true } : t;
-      return { L, CW, panes: [
-        { view: left, x: 0, w: SETW[0], pos: 'left', leftBack: true, sel: right.v },
+      /* 12-04: side by side, level one stays on screen with its selection and switches level two directly — the
+         step Back took on the outer display is already in view, so with a rail the pair has no Back at all: not
+         in the rail (where 12-03 had put it), not at the top of a column. Out of Settings: the Me tab in the
+         rail (the current tab goes back to its root) or the swipe from the leading edge. Without a rail (Tab Bar
+         layouts, where pushed pages have no Tab Bar) Back stays at the top of the left column and leaves
+         Settings in one step — there it is the only control that leads out. */
+      return { L, CW, pair: true, panes: [
+        { view: left, x: 0, w: SETW[0], pos: 'left', leftBack: !L.rail, sel: right.v },
         { view: right, x: SETW[1], w: SETW[2], pos: 'right' },
       ] };
     }
@@ -522,7 +589,7 @@
     /* 11-26: a conversation filling the content keeps its header at the page's top left; only the messages and the box stay in the 600 column */
     /* 11-26: half-folded Book never shows a full-screen conversation — a conversation from a thesis is always
        thesis | Alva, one half each (nothing crosses the crease); Expand is there but disabled */
-    if (t.v === 'chat' && t.full && !book) return { L, CW, panes: [{ view: t, x: 0, w: CW, pos: 'center', chatMode: 'page', narrow: true }], railBack: true };
+    if (t.v === 'chat' && t.full) return { L, CW, panes: [{ view: t, x: 0, w: CW, pos: 'center', chatMode: 'page', narrow: true }], railBack: true };
     let left, right;
     if (st.length === 1) {
       if (t.v === 'chat' && S.listWide !== false) { left = { v: 'chats' }; right = t; }   // Alva tab: the chat list beside the conversation (open by default, ≡ closes it)
@@ -531,8 +598,12 @@
       else if (t.v === 'feed') { left = t; right = autoFirst() || emptyOf(t); }
       else if (book) { left = t; right = emptyOf(t); }
       else if (t.v === 'chat') return { L, CW, panes: [{ view: t, x: 0, w: CW, pos: 'center', chatMode: 'page', narrow: true }] };
-      else { const w = Math.min(600, CW); return { L, CW, panes: [{ view: t, x: (CW - w) / 2, w, pos: 'center', chatMode: 'page' }] }; }
-    } else if (t.v === 'chat') { left = below; right = book && t.full ? Object.assign({}, t, { full: false }) : t; }        // Ask Alva sits beside the thesis it asks about
+      else return { L, CW, panes: [{ view: t, x: 0, w: CW, pos: 'center', chatMode: 'page' }] };   // 12-08: one column fills the width (no 600 centring)
+    } else if (t.v === 'search') {   // 12-07: Search is For You's second level — one column (book: its own half)
+      if (book) { left = t; right = emptyOf(t); }
+      else return { L, CW, railBack: true, panes: [{ view: t, x: 0, w: CW, pos: 'center', chatMode: 'page' }] };
+    } else if (t.v === 'chat') { left = below; right = t; }        // Ask Alva sits beside the thesis it asks about
+    else if (below && below.v === 'search') { left = below; right = t; }   // results | what they open
     else if (LIST_ROOTS.includes(st[0].v)) { left = st[0]; right = t; }   // the list stays; only the right column moves on
     else if (t.v === 'updates' && st.length >= 3) { left = st[st.length - 3]; right = t; }
     else { left = below; right = t; }
@@ -545,19 +616,21 @@
     else { lw = 382; rx = 382; rw = CW - 382; }
     /* 11-26: Ask beside a thesis with a rail — the rail's Back closes Ask; the thesis column drops its own back */
     const askTile = !!L.rail && right.v === 'chat' && right.id !== 'tab';
-    return { L, CW, askTile, railBack: askTile || t.v === 'updates' || (left === st[0] && st.length > 2), panes: [
+    return { L, CW, askTile, railBack: askTile || t.v === 'updates' || (left !== st[0] && left.v !== 'chats') || (left === st[0] && st.length > 2), panes: [
       { view: left, x: 0, w: lw, pos: 'left', leftBack: !askTile && leftIdx > 0, askOpen: right.v === 'chat', sel: listSel },
       { view: right, x: rx, w: rw, pos: 'right', chatMode: 'tile', noExpand: book && right.v === 'chat' },
     ] };
   }
 
   /* 11-30: every back on the inner display is the Liquid Glass button (48, chevron), the same one as in the rail */
-  const backBtn = act => `<button class="back-app glass-rail" data-act="${act}" aria-label="Back"><img src="assets/icons/chevron-back48.svg" width="48" height="48" alt=""></button>`;
+  const backBtn = act => `<button class="back-app glass-rail" data-act="${act}" aria-label="Back">${BACK}</button>`;
   function paneHTML(pn, P, depth) {
     const L = P.L, padR = L.corner ? '140px' : null;
     const selected = pn.sel || (pn.pos === 'left' && P.panes[1] ? P.panes[1].view.id : null);
     const ctx = { w: pn.w, pos: pn.pos, selected, clamp: pn.pos === 'left', chatMode: pn.chatMode, askOpen: pn.askOpen, flushPlot: !!L.corner,
-      back: (P.inlineBack && pn.pos === 'main') || pn.leftBack, askTile: !!P.askTile, noExpand: !!pn.noExpand, noHead: !!P.alvaRoot, listBeside: P.panes.some(q => q.view.v === 'chats'), railTask: chatTask(P) || (() => { const c = railCtl(P); return !!c && c.pos === pn.pos; })() };
+      back: (P.inlineBack && pn.pos === 'main') || pn.leftBack, askTile: !!P.askTile,
+      headBtns: (P.rootLeft && pn.pos === 'left') || (!L.rail && pn.view === stack()[0]), railNav: !!P.railNav, hasRail: !!L.rail,
+      railActs: !!P.railActs && pn === P.panes[P.panes.length - 1], noExpand: !!pn.noExpand, noHead: !!P.alvaRoot, listBeside: P.panes.some(q => q.view.v === 'chats') };
     const out = renderView(pn.view, ctx);
     const k = keyOf(pn.view);
     /* right stroke of a content column: between list and detail, and (Figma: content | rail is the content's own right stroke) next to the rail, except a chat column */
@@ -571,13 +644,16 @@
     const edgeL = innerD && !(L.rail && L.rail.left) && pn.x === 0;   // the column starts at the screen's left edge
     const edgeR = innerD && !(L.rail && !L.rail.left) && pn === P.panes[P.panes.length - 1] && L.mode !== 'book';   // … ends at its right edge
     const vars = `--back-x:${edgeL ? 24 : 20}px;--pl:${edgeL ? 24 : 20}px;${edgeR ? '--pr:24px;--pcr:24px;' : ''}${padR && (L.mode === 'book-v' ? pn.pos === 'left' : pn.pos !== 'left') ? `--pad-r:${padR};` : ''}${L.tabbar && depth === 1 ? '--box-b:100px;' : ''}${L.mode === 'book-v' && L.tabbar && depth === 1 && pn.pos === 'right' ? '--bar-b:100px;' : ''}`;
+    /* 12-08: Ask's pane runs under the (clear) rail: beside a thesis the input reaches 21 from the screen edge while
+       the conversation keeps its inset; on its own the 600 column centres on the whole screen */
+    const byRail = !!(L.rail && !L.rail.left && pn.view.v === 'chat' && pn.view.id !== 'tab' && pn === P.panes[P.panes.length - 1]);
     const under = P.alvaRoot && !P.push && (pn.view.v === 'chats' || pn.view.v === 'chat' || pn.view.v === 'empty');   // below the window's Alva bar
-    const style = `left:${pn.x}px;width:${pn.w}px;${pn.h != null ? `top:${pn.y}px;bottom:auto;height:${pn.h}px;` : ''}${under ? 'top:84px;' : ''}${vars}`;
-    const cls = `pane ${edge}${pn.narrow && pn.w > 600 ? ' narrow' : ''}`;
+    const style = `left:${pn.x}px;width:${pn.w + (byRail ? 84 : 0)}px;${pn.h != null ? `top:${pn.y}px;bottom:auto;height:${pn.h}px;` : ''}${under ? 'top:84px;' : ''}${vars}`;
+    const cls = `pane ${edge}${pn.narrow && pn.w > 600 ? ' narrow' : ''}${out.cls ? ' ' + out.cls : ''}${byRail ? ' by-rail' + (P.askTile || pn.w < 768 ? ' tile' : '') : ''}`;
     const dp = `data-pos="${pn.pos}" data-key="${esc(k)}"`;
     const html = (out.chat || out.empty)
       ? `<section class="${cls}" ${dp} style="${style}">${out.chat || out.empty}</section>`
-      : `<section class="${cls}" ${dp} style="${style}">${out.head || ''}<div class="scroll" data-sk="${S.tab}|${k}">${out.body}</div>${out.after || ''}</section>`;
+      : `<section class="${cls}" ${dp} style="${style}">${out.head || ''}<div class="scroll" data-sk="${S.tab}|${k}">${out.body}</div>${out.after || ''}${P.rootLeft && pn.pos === 'left' ? paneTabbar() : ''}</section>`;
     return { html, key: k };
   }
 
@@ -633,7 +709,7 @@
 
     /* keep the outgoing layers so iOS transitions can play between the two */
     const old = {};
-    app.querySelectorAll(':scope > section.pane[data-pos], :scope > .nav-clip > section.pane[data-pos].nav-new').forEach(el => { old[el.dataset.pos] = el; el._x = el.offsetLeft; el._w = el.offsetWidth; el._scroll = [...el.querySelectorAll('.scroll, .chat-body')].map(x => x.scrollTop); });
+    app.querySelectorAll(':scope > section.pane[data-pos], :scope > .nav-clip > section.pane[data-pos].nav-new, :scope > .nav-clip > .nav-group.nav-new > section.pane[data-pos]').forEach(el => { old[el.dataset.pos] = el; el._x = el.offsetLeft; el._w = el.offsetWidth; el._scroll = [...el.querySelectorAll('.scroll, .chat-body')].map(x => x.scrollTop); });
     const oldLayers = {};
     /* rail controls before the change: each one that stays glides to its new place, the ones that go fade out, new ones grow in */
     const oldRail = new Map();
@@ -719,8 +795,13 @@
       const back = !fwd && keys.right === lastKeys.left && keys.right !== lastKeys.right;
       if (fwd || back) { shiftColumns(fwd, old); shifted = true; }
     }
+    /* 12-04: the content area changing shape — one page ⇄ two columns — is one move, never a cut */
+    const shape = shapeOf(P);
+    if (!skipNav && !shifted && S.tab === lastTab && oldLayout === root.dataset.layout && lastShape && shape !== lastShape) shifted = reshape(old, P, depth >= lastDepth);
     P.panes.forEach(pn => {
-      const idx = stack().indexOf(pn.view);
+      /* a column filled in by default (the first thesis, Account) stands where the row chosen next will stand,
+         so that choice swaps the column in place instead of cutting to it */
+      const idx = pn.view.auto ? stack().length : stack().indexOf(pn.view);
       idxs[pn.pos] = idx;
       if (shifted) return;
       const was = lastIdx[pn.pos];
@@ -737,9 +818,14 @@
         }
         return;
       }
-      if (skipNav || !old[pn.pos] || lastKeys[pn.pos] === keys[pn.pos] || S.tab !== lastTab || idx < 0 || was == null || was < 0 || idx === was) return;
+      if (skipNav || !old[pn.pos] || lastKeys[pn.pos] === keys[pn.pos] || S.tab !== lastTab) return;
+      /* 12-04: a column that held a placeholder ("nothing open") or goes back to one has no place in the stack
+         to compare — it follows the page: deeper pushes, shallower pops (the far half of the half-folded Book) */
+      const known = idx >= 0 && was != null && was >= 0;
+      const dir = known ? (idx > was ? 'push' : idx < was ? 'pop' : null) : depth > lastDepth ? 'push' : depth < lastDepth ? 'pop' : null;
+      if (!dir) return;
       const el = app.querySelector(`:scope > section.pane[data-pos="${pn.pos}"]`);
-      if (el) navTransition(old[pn.pos], el, idx > was ? 'push' : 'pop', pn.x, pn.w);
+      if (el) navTransition(old[pn.pos], el, dir, pn.x, pn.w);
     });
     /* layers that went away leave the way iOS dismisses them */
     Object.entries(oldLayers).forEach(([sel, el]) => {
@@ -808,13 +894,15 @@
        drawing back — passes UNDER the rail rather than being cut off by it: while it moves the rail goes see-through
        (its controls stay on top), then comes back once everything has settled */
     railThru();
-    lastKeys = keys; lastDepth = depth; lastTab = S.tab; lastIdx = idxs; skipNav = false; lastLayout = root.dataset.layout;
+    lastKeys = keys; lastDepth = depth; lastTab = S.tab; lastIdx = idxs; skipNav = false; lastLayout = root.dataset.layout; lastShape = shape;
     if (parent !== window) parent.postMessage({ type: 'duo:page', slug: pageSlug() }, '*');
     if (window.__applyHead) window.__applyHead();
     snapText();
     kbSync();
   }
-  let lastIdx = {}, skipNav = false, lastLayout = null, lastPush = 0;
+  let lastIdx = {}, skipNav = false, lastLayout = null, lastPush = 0, lastShape = null;
+  /* which columns the content area is made of — one page, two columns, two halves */
+  const shapeOf = Q => Q.panes.map(q => q.pos + (q.h != null ? ':h' : '')).join('|');
   function railThru() {
     if (!app.querySelector(':scope > .rail')) return;
     const moving = [...app.children].filter(el => !/\brail/.test(el.className)).flatMap(el => el.getAnimations ? el.getAnimations({ subtree: true }) : [])
@@ -858,17 +946,17 @@
   function pageSlug() {
     const st = stack(), top = st[st.length - 1];
     if (S.tab === 'alva') return 'alva';
-    if (S.tab === 'search') return st.some(x => x.v === 'profile') ? 'search-results' : 'search';
+    if (S.tab === 'leaderboard') return st.length === 1 ? 'leaderboard' : top.v === 'chat' ? 'ask-alva' : 'thesis';
+    if (st.some(x => x.v === 'search')) return st.some(x => x.v === 'profile') ? 'search-results' : 'search';
     if (S.tab === 'me') {
       if (st.some(x => x.v === 'general')) return 'settings-general';
       if (st.some(x => x.v === 'settings' || x.v === 'account')) return 'settings';
       return 'me';
     }
-    if (S.feedTab === 'leaderboard' && st.length === 1) return 'leaderboard';
     if (top.v === 'chat') return 'ask-alva';
     if (top.v === 'updates') return 'all-updates';
     if (st.length > 1) return 'thesis';
-    return S.feedTab === 'leaderboard' ? 'leaderboard' : 'for-you';
+    return 'for-you';
   }
 
   /* the chosen row must sit wholly inside its list: the list scrolls there on the
@@ -890,6 +978,92 @@
     const from = sc.scrollTop, to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, from + d)), t0 = performance.now();
     const step = now => { const t = Math.min(1, (now - t0) / ms); sc.scrollTop = from + (to - from) * EASE_IOS(t); if (t < 1 && sc.isConnected) requestAnimationFrame(step); };
     requestAnimationFrame(step);
+  }
+
+  /* 12-04: the content area changing shape. One page giving way to two columns, or the two giving the page
+     back, used to be a cut: into and out of Settings side by side, closing a conversation that filled the page,
+     the first row chosen on Me or Search. Now it is one move:
+     · the same view on both sides (the list that stays on as the left column) — that surface draws aside, or
+       back, to its new box while the other column comes in from, or leaves by, the trailing edge;
+     · nothing in common — the content area is one page: it pushes in over the old one or pops off it, the way
+       a single column does on the outer display (the rail does not move). */
+  function reshape(old, P, fwd) {
+    const news = P.panes.map(pn => app.querySelector(`:scope > section.pane[data-pos="${pn.pos}"]`)).filter(Boolean);
+    const olds = Object.values(old);
+    if (!news.length || !olds.length) return false;
+    let from = null, to = null;
+    news.forEach(n => olds.forEach(o => { if (!to && n.dataset.key && n.dataset.key === o.dataset.key) { from = o; to = n; } }));
+    if (to) splitMove(from, to, olds, news); else areaNav(olds, news, fwd ? 'push' : 'pop', P);
+    return true;
+  }
+  function splitMove(from, to, olds, news) {
+    const opt = { duration: 460, easing: 'cubic-bezier(.32,.72,0,1)' };
+    const tx = v => `translateX(${v}px)`;
+    const x1 = to.offsetLeft, w1 = to.offsetWidth;
+    if (Math.abs(from._x - x1) > 0.5 || Math.abs(from._w - w1) > 0.5) M.play(to, [{ left: from._x + 'px', width: from._w + 'px' }, { left: x1 + 'px', width: w1 + 'px' }], Object.assign({ fill: 'none' }, opt));
+    /* what arrives or leaves does so by the edge it is nearer to — past the rail, to the screen's edge */
+    news.forEach(n => {
+      if (n === to) return;
+      const d = n.offsetLeft >= x1 ? innerWidth - n.offsetLeft : -(n.offsetLeft + n.offsetWidth);
+      M.play(n, [{ transform: tx(d) }, { transform: 'none' }], Object.assign({ fill: 'none' }, opt));
+    });
+    olds.forEach(o => {
+      if (o === from) return;
+      const d = o._x >= from._x ? innerWidth - o._x : -(o._x + o._w);
+      o.removeAttribute('data-pos');
+      o.style.pointerEvents = 'none';
+      app.insertBefore(o, app.firstChild);
+      [...o.querySelectorAll('.scroll, .chat-body')].forEach((x, i) => { x.scrollTop = (o._scroll || [])[i] || 0; });
+      const g = M.play(o, [{ transform: 'none' }, { transform: tx(d) }], Object.assign({ fill: 'forwards' }, opt));
+      (g ? g.finished : Promise.resolve()).catch(() => {}).then(() => o.remove());
+    });
+  }
+  /* the content area as one layer: a clip over it and a group that holds its columns where they stand */
+  function areaLayers(P) {
+    const clip = document.createElement('div');
+    clip.className = 'nav-clip';
+    clip.style.left = P.OX + 'px';
+    clip.style.width = P.CW + 'px';
+    const group = els => {
+      const g = document.createElement('div');
+      g.className = 'nav-group';
+      g.style.left = -P.OX + 'px';
+      g.style.width = P.OX + P.CW + 'px';
+      els.forEach(el => g.appendChild(el));
+      return g;
+    };
+    const dim = document.createElement('div');
+    dim.className = 'nav-dim';
+    return { clip, group, dim };
+  }
+  const paneScrolls = el => [...el.querySelectorAll('.scroll, .chat-body')];
+  function areaNav(olds, news, dir, P) {
+    const { clip, group, dim } = areaLayers(P);
+    app.insertBefore(clip, news[0]);
+    const newScroll = news.map(n => paneScrolls(n).map(e => e.scrollTop));
+    olds.forEach(o => { o.style.pointerEvents = 'none'; o.removeAttribute('data-pos'); });
+    const gOld = group(olds), gNew = group(news);
+    gNew.classList.add('nav-new');
+    if (dir === 'push') clip.append(gOld, dim, gNew); else clip.append(gNew, dim, gOld);
+    olds.forEach(o => paneScrolls(o).forEach((x, i) => { x.scrollTop = (o._scroll || [])[i] || 0; }));
+    news.forEach((n, k) => paneScrolls(n).forEach((x, i) => { x.scrollTop = newScroll[k][i] || 0; }));
+    const top = dir === 'push' ? gNew : gOld, under = dir === 'push' ? gOld : gNew;
+    top.classList.add('nav-top');
+    const f = (a, b) => dir === 'push' ? [a, b] : [b, a];
+    const anims = [
+      M.play(top, f({ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }), M.NAV),
+      M.play(under, f({ transform: 'translateX(0)' }, { transform: 'translateX(-30%)' }), M.NAV),
+      M.play(dim, f({ opacity: 0 }, { opacity: 1 }), M.NAV),
+    ];
+    clip._done = () => {
+      if (!clip.isConnected) return;
+      const vals = news.map(n => paneScrolls(n).map(e => e.scrollTop));
+      anims.forEach(a => a && a.cancel());
+      news.forEach(n => app.insertBefore(n, clip));
+      clip.remove();
+      news.forEach((n, k) => paneScrolls(n).forEach((x, i) => { x.scrollTop = vals[k][i] || 0; }));
+    };
+    Promise.all(anims.map(a => a && a.finished)).then(clip._done).catch(() => {});
   }
 
   function navTransition(oldEl, newEl, dir, x, w) {
@@ -995,28 +1169,29 @@
     });
   }
 
-  const TABS = [['foryou', 'for-you', 'For You'], ['alva', 'chat-ai', 'Alva'], ['search', 'search', 'Search'], ['me', 'me', 'Me']];
-  const tabIcon = (n, on) => n === 'search' ? (on ? 'search-f1' : 'search-l1') : n === 'chat-ai' ? (on ? 'chat-ai-f' : 'chat-ai-l') : n + (on ? '-f' : '-l');
+  const TABS = [['foryou', 'for-you', 'For You'], ['leaderboard', 'rank', 'Leaderboard'], ['alva', 'chat-ai', 'Alva'], ['me', 'me', 'Me']];
+  const tabIcon = (n, on) => n === 'chat-ai' ? (on ? 'chat-ai-f' : 'chat-ai-l') : n + (on ? '-f' : '-l');
+  /* 12-08: Back is our own glass button (arrow-left-l1, as on the phone), not the system chevron */
+  const BACK = `${'<i class="ic" style="--i:url(assets/icons/arrow-left-l1.svg)"></i>'}`;
   function rail(P) {
-    /* The rail, top to bottom: (camera) → status → Back … the tab group → Create.
-       Only Back sits up top; the destinations and Create share the bottom group, Create last,
-       like the Tab Bar's ＋ beside the tabs. The selected tab's icon is brand green (m1). */
+    /* The rail, top to bottom: (camera) → status → Back → the page's buttons … bottom: the tab group and ＋
+       (first-level pages only) or the current thesis's actions. Selected tab icon n9 (12-07). */
     const r = P.L.rail;
-    const RX = r.left ? 24 : 12;   // controls sit 12 from the screen edge, centred under the camera
+    const RX = r.left ? 24 : 12;
     const x = r.x + RX;
-    let out = `<div class="rail" style="left:${r.x}px"></div>`;
-    const c = railCtl(P);
-    const ctlBtns = (items, top, z) => items.map(([act, ic, label, id], k) => `<button class="rail-btn glass-rail" style="left:${x}px;top:${top + k * 62}px;${z}" data-act="${act}"${id ? ` data-id="${id}"` : ''} aria-label="${label}">${I(ic)}</button>`).join('');
-    if (c && c.kind === 'task') {
-      if (c.full) return out + ctlBtns(c.items, r.top, '');   // expanded: Close and Collapse
-      out += `<button class="rail-btn glass-rail" style="left:${x}px;top:${r.top}px" data-act="closeChat" aria-label="Back"><img src="assets/icons/chevron-back48.svg" width="48" height="48" alt=""></button>`;   // its own page: back to the thesis
-      return out;
+    let out = `<div class="rail${P.railClear ? ' clear' : ''}" style="left:${r.x}px"></div>`;
+    let y = r.top;
+    if (P.railBack) { out += `<button class="rail-btn glass-rail" style="left:${x}px;top:${y}px" data-act="${P.askTile || (P.cur && P.cur.v === 'chat') ? 'closeChat' : 'back'}" aria-label="Back">${BACK}</button>`; y += 62; }
+    P.railTop.forEach(([act, ic, label, id, dot]) => { out += `<button class="rail-btn glass-rail" style="left:${x}px;top:${y}px" data-act="${act}"${id ? ` data-id="${id}"` : ''} aria-label="${label}">${I(ic)}${dot ? '<span class="unread"></span>' : ''}</button>`; y += 62; });
+    if (P.railActs) {
+      const id = P.railActs, on = !!S.saved[id];
+      out += `<nav class="rail-acts glass-rail" style="left:${x}px;bottom:${r.bottom}px">
+        <button data-act="ask" data-id="${id}" aria-label="Ask Alva">${I('chat-ai-l')}</button>
+        <button data-act="toast" data-id="Remix is not part of this demo" aria-label="Remix">${I('remix-l')}</button>
+        <button class="save${on ? ' on' : ''}" data-act="save" data-id="${id}" aria-label="Save">${I(on ? 'bookmark-f' : 'bookmark-l')}<span>${saves(id)}</span></button>
+        <button data-act="toast" data-id="Share sheet" aria-label="Share">${I('share-l')}</button></nav>`;
     }
-    if (c && c.kind === 'sheet') {   // the drawer's own controls, above the scrim
-      return `<div class="rail" style="left:${r.x}px;z-index:7"></div>` + ctlBtns(c.items, r.top, 'z-index:7');
-    }
-    if (c) out += ctlBtns(c.items, r.top + (P.railBack ? 62 : 0), '');
-    if (P.railBack) out += `<button class="rail-btn glass-rail" style="left:${x}px;top:${r.top}px" data-act="${P.askTile ? 'closeChat' : 'back'}" aria-label="Back"><img src="assets/icons/chevron-back48.svg" width="48" height="48" alt=""></button>`;
+    if (!P.railNav) return out;
     out += `<button class="rail-btn rail-create" style="left:${x}px;bottom:${r.bottom}px" data-act="toast" data-id="Create a thesis is not part of this demo" aria-label="Create">${I('add-l2', 'ic-30')}</button>`;
     const ti = TABS.findIndex(([id]) => id === S.tab), above = r.bottom + 48 + 14;
     if (P.tabsMin && !S.tabsOpen) {
@@ -1025,6 +1200,12 @@
     }
     out += `<nav class="rail-tabs${P.tabsMin ? ' rail-tabs-pop' : ''} glass-rail" style="left:${x}px;bottom:${above}px"><span class="tab-lens" data-tab="${S.tab}" style="top:${2 + ti * 50}px"></span>${TABS.map(([id, n]) => `<button class="${S.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}" aria-label="${id}">${I(tabIcon(n, S.tab === id), 'ic-30')}</button>`).join('')}</nav>`;
     return out;
+  }
+  /* a first-level page as the left column keeps its own Tab Bar (the phone's: tabs across, ＋ floating above at the right) */
+  function paneTabbar() {
+    const ti = TABS.findIndex(([id]) => id === S.tab);
+    return `<nav class="tabbar glass in-pane" style="--ti:${ti}"><span class="tab-lens" data-tab="${S.tab}"></span>${TABS.map(([id, n, l]) => `<button class="${S.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}">${I(tabIcon(n, S.tab === id), 'ic')}<span>${l}</span></button>`).join('')}</nav>
+      <button class="fab in-pane" data-act="toast" data-id="Create a thesis is not part of this demo" aria-label="Create">${I('add-l2', 'ic-30')}</button>`;
   }
   function tabbar() {
     const ti = TABS.findIndex(([id]) => id === S.tab);
@@ -1044,14 +1225,18 @@
     const body = `<div class="rr-top"><p class="t-r16">Ranking rules</p><p class="rr-sub">Theses are ranked by return over the selected period.</p></div>
       ${RULES.map(([k, v]) => `<div class="rr-sec"><p class="t-m14"><span class="rr-k">${k}</span>${S.period === k ? '<span class="rr-cur">Current</span>' : ''}</p><p class="rr-d">${v}</p></div>`).join('')}`;
     if (P.L.mode === 'single' && !P.L.corner) return `<div class="scrim" data-act="closePop"></div><div class="bsheet" style="left:${P.OX}px;width:${P.CW}px"><div class="grab"></div>${body}</div>`;
-    const lw = P.panes[0].w;
-    return `<div class="scrim" data-act="closePop" style="background:transparent"></div><div class="pop" style="left:${lw - 352}px;top:122px">${body}</div>`;
+    /* 12-08: a floating panel at the bottom centre, 21 from the screen bottom, over a 20% dim */
+    const pn = P.panes[0], w = Math.min(400, pn.w - 42);
+    return `<div class="scrim dim20" data-act="closePop"></div><div class="pop pop-b" style="left:${P.OX + pn.x + (pn.w - w) / 2}px;width:${w}px">${body}</div>`;
   }
 
   /* ── actions ── */
   /* a tap on a row of the left list (two columns, list root) chooses that row: the stack starts over from it */
   function fromList(el) {
-    return LAYOUTS[stateId()].mode !== 'single' && !!el.closest('section.pane[data-pos="left"]') && LIST_ROOTS.includes(stack()[0].v);
+    if (LAYOUTS[stateId()].mode === 'single' || !el.closest('section.pane[data-pos="left"]')) return false;
+    const st = stack(), si = st.findIndex(x => x.v === 'search');
+    if (si >= 0 && st.length > si) return si + 1;   // Search's list on the left: the row replaces what is open beside it
+    return LIST_ROOTS.includes(st[0].v) ? 1 : false;
   }
   function push(view) {
     const st = stack(), L = LAYOUTS[stateId()], t = st[st.length - 1];
@@ -1061,7 +1246,13 @@
   function doBack() {
     const st = stack();
     if (st.length <= 1) return;
-    if (st.length >= 3 && LAYOUTS[stateId()].mode !== 'single' && st[st.length - 1].v === 'chat') st.splice(st.length - 2, 1);
+    /* Settings level one | level two side by side are one page — stepping back (edge swipe) leaves Settings in one go */
+    const t = st[st.length - 1], below = st[st.length - 2];
+    if (setCols() && (t.v === 'account' || t.v === 'general') && below.v === 'settings') { st.length = Math.max(1, st.length - 2); return; }
+    /* a conversation that fills the content (expanded) goes back the way its rail Back does: it closes, and the
+       thesis it was asked about is still there */
+    const filled = t.v === 'chat' && t.full && LAYOUTS[stateId()].mode !== 'book';
+    if (st.length >= 3 && LAYOUTS[stateId()].mode !== 'single' && t.v === 'chat' && !filled) st.splice(st.length - 2, 1);
     else st.pop();
   }
 
@@ -1074,8 +1265,12 @@
     const r = pane.getBoundingClientRect();
     if (e.clientX - r.left > 22) return;
     const P = plan(), pn = P.panes.find(p => p.pos === pane.dataset.pos);
-    if (!pn || stack().indexOf(pn.view) !== stack().length - 1) return;
-    swipe = { pane, pn, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, w: r.width, id: e.pointerId };
+    if (!pn) return;
+    /* 12-04: two columns that are one page (Settings side by side) go back as one, from the page's leading edge;
+       the level-two column has nothing to go back to — its parent is beside it */
+    if (P.pair) { if (pn !== P.panes[0]) return; }
+    else if (stack().indexOf(pn.view) !== stack().length - 1) return;
+    swipe = { pane, pn, P, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, w: r.width, id: e.pointerId };
   }, true);
   app.addEventListener('pointermove', e => {
     if (!swipe || e.pointerId !== swipe.id) return;
@@ -1087,6 +1282,32 @@
       const st = stack(), saved = st.slice();
       doBack();
       const P2 = plan(), pn2 = P2.panes.find(p => p.pos === swipe.pn.pos) || P2.panes[0];
+      /* 12-04: where going back changes the content area's shape, the whole area is the page that moves (a pair
+         that is one page, a conversation that fills the page) — unless the level it would uncover is already on
+         screen beside this column: then there is nothing to go back to */
+      const P1 = swipe.P, whole = P1.pair || shapeOf(P2) !== shapeOf(P1);
+      if (whole && !P1.pair && P2.panes.some(q => P1.panes.some(p1 => p1 !== swipe.pn && keyOf(p1.view) === keyOf(q.view)))) {
+        st.length = 0; saved.forEach(v => st.push(v));
+        swipe = null;
+        return;
+      }
+      if (whole) {
+        const { clip, group, dim } = areaLayers(P1);
+        const tmp = document.createElement('div');
+        tmp.innerHTML = P2.panes.map(q => paneHTML(q, P2, st.length).html).join('');
+        st.length = 0; saved.forEach(v => st.push(v));
+        const tops = [...app.querySelectorAll(':scope > section.pane[data-pos]')];
+        const sc = tops.map(el => paneScrolls(el).map(x => x.scrollTop));
+        app.insertBefore(clip, tops[0]);
+        const gU = group([...tmp.children]), gT = group(tops);
+        gT.classList.add('nav-top');
+        clip.append(gU, dim, gT);
+        tops.forEach((el, k) => paneScrolls(el).forEach((x, i) => { x.scrollTop = sc[k][i] || 0; }));
+        gU.querySelectorAll('.scroll[data-sk]').forEach(x => { if (scrolls.has(x.dataset.sk)) x.scrollTop = scrolls.get(x.dataset.sk); });
+        Object.assign(swipe, { on: true, clip, dim, under: gU, mover: gT, tops, sc, whole: true, w: P1.CW });
+        app.setPointerCapture && app.setPointerCapture(e.pointerId);
+        document.body.style.userSelect = 'none';
+      } else {
       const under = document.createElement('div');
       under.innerHTML = paneHTML(pn2, P2, st.length).html;
       st.length = 0; saved.forEach(v => st.push(v));
@@ -1103,13 +1324,14 @@
       sc.forEach((v, i) => { const x = swipe.pane.querySelectorAll('.scroll, .chat-body')[i]; if (x) x.scrollTop = v; });
       const key = `${S.tab}|${keyOf(pn2.view)}`;
       const usc = uEl.querySelector('.scroll'); if (usc && scrolls.has(key)) usc.scrollTop = scrolls.get(key);
-      Object.assign(swipe, { on: true, clip, dim, under: uEl, sc });
+      Object.assign(swipe, { on: true, clip, dim, under: uEl, mover: swipe.pane, sc });
       app.setPointerCapture && app.setPointerCapture(e.pointerId);
       document.body.style.userSelect = 'none';
+      }
     }
     const p = Math.max(0, Math.min(1, dx / swipe.w));
     swipe.p = p; swipe.vx = dx / Math.max(1, performance.now() - swipe.t0);
-    swipe.pane.style.transform = `translateX(${p * 100}%)`;
+    swipe.mover.style.transform = `translateX(${p * 100}%)`;
     swipe.under.style.transform = `translateX(${-30 * (1 - p)}%)`;
     swipe.dim.style.opacity = 1 - p;
   }, true);
@@ -1122,13 +1344,19 @@
     const dur = Math.max(160, M.NAV.duration * (commit ? 1 - s.p : s.p) * 0.9);
     const opt = { duration: dur, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'forwards' };
     const a = [
-      M.play(s.pane, [{ transform: s.pane.style.transform }, { transform: commit ? 'translateX(100%)' : 'translateX(0)' }], opt),
+      M.play(s.mover, [{ transform: s.mover.style.transform }, { transform: commit ? 'translateX(100%)' : 'translateX(0)' }], opt),
       M.play(s.under, [{ transform: s.under.style.transform }, { transform: commit ? 'translateX(0)' : 'translateX(-30%)' }], opt),
       M.play(s.dim, [{ opacity: s.dim.style.opacity }, { opacity: commit ? 0 : 1 }], opt),
     ];
     Promise.all(a.map(x => x && x.finished)).then(() => {
       if (commit) { doBack(); skipNav = true; render(); return; }
       a.forEach(x => x && x.cancel());
+      if (s.whole) {   // not far enough: the columns go back where they were
+        s.tops.forEach(el => app.insertBefore(el, s.clip));
+        s.clip.remove();
+        s.tops.forEach((el, k) => paneScrolls(el).forEach((x, i) => { x.scrollTop = s.sc[k][i] || 0; }));
+        return;
+      }
       s.pane.style.transform = ''; s.pane.classList.remove('nav-top');
       s.pane.style.left = s.pn.x + 'px';
       app.insertBefore(s.pane, s.clip); s.clip.remove();
@@ -1231,7 +1459,7 @@
     const fx = preFx(act, id, el);
     switch (act) {
       case 'open':
-        if (fromList(el)) { st.length = 1; st.push({ v: 'detail', id }); }
+        if (fromList(el)) { st.length = fromList(el); st.push({ v: 'detail', id }); }
         else push({ v: 'detail', id });
         break;
     case 'updates': st.push({ v: 'updates', id }); break;
@@ -1243,8 +1471,8 @@
         push({ v: 'chat', id });
         break;
       }
-      case 'profile': if (S.tab === 'search' && !S.recent.includes(id)) S.recent.unshift(id);
-        if (fromList(el)) { st.length = 1; st.push({ v: 'profile', id }); } else push({ v: 'profile', id });
+      case 'profile': if (st[st.length - 1].v === 'search' && !S.recent.includes(id)) S.recent.unshift(id);
+        if (fromList(el)) { st.length = fromList(el); st.push({ v: 'profile', id }); } else push({ v: 'profile', id });
         break;
       case 'back': doBack(); break;
       case 'chatList': { const Pn = plan(); if (Pn.canBeside) { S.listWide = S.listWide === false; S.listAnim = true; skipNav = true; } else S.chatList = !S.chatList; break; }
@@ -1256,7 +1484,8 @@
       case 'tab': S.chatList = false; if (S.tabsOpen && S.tab === id) { S.tabsOpen = false; break; } S.tabsOpen = false; if (S.tab === id) S.stacks[id] = S.stacks[id].slice(0, 1); S.tab = id; break;
       case 'feedTab': S.feedTab = id; S.stacks.foryou = [{ v: 'feed' }]; break;
       case 'topic': S.topic = id; S.stacks.foryou = [{ v: 'feed' }]; break;
-      case 'period': S.period = id; S.stacks.foryou = [{ v: 'feed' }]; break;
+      case 'period': S.period = id; S.stacks.leaderboard = [{ v: 'lb' }]; break;
+      case 'search': if (!st.some(x => x.v === 'search')) { st.length = 1; st.push({ v: 'search' }); } break;
       case 'rules': S.pop = 'rules'; break;
       case 'closePop': S.pop = null; break;
       case 'save': S.saved[id] = !S.saved[id]; break;
@@ -1264,7 +1493,7 @@
       case 'dismissPeople': S.peopleDismissed = true; break;
       case 'unquote': S.quoteOff[id] = true; break;
       case 'searchTab': S.searchTab = id; break;
-      case 'clearQ': S.q = ''; S.stacks.search = [{ v: 'search' }]; break;
+      case 'clearQ': { S.q = ''; const si = st.findIndex(x => x.v === 'search'); if (si >= 0) st.length = si + 1; break; }
       case 'clearRecent': S.recent = []; break;
       case 'unrecent': S.recent = S.recent.filter(r => r !== id); break;
       case 'profTab': S.profTab = id; break;
@@ -1285,7 +1514,7 @@
   app.addEventListener('input', e => {
     if (e.target.id !== 'q') return;
     S.q = e.target.value;
-    S.stacks.search = [{ v: 'search' }];
+    { const st = S.stacks.foryou, si = st.findIndex(x => x.v === 'search'); if (si >= 0) st.length = si + 1; }
     render();
   });
   app.addEventListener('submit', e => {
@@ -1348,8 +1577,6 @@
     'book': { k: 'split', h: 300, gap: 10 },
     'split': { k: 'phone', h: 300, gap: 8 },
     'split-l': { k: 'phone', h: 300, gap: 8 },
-    'split-portrait': { k: 'pad', h: 230, gap: 10 },
-    'split-l-portrait': { k: 'pad', h: 230, gap: 10 },
   };
   const kbEl = document.getElementById('kb');
   let kbOn = false, kbAnim = null, kbBuilt = '';
@@ -1480,12 +1707,13 @@
     Object.assign(S, { saved: keep.saved, follow: keep.follow, chats: keep.chats });
     S.tab = g.tab || 'foryou';
     if (g.feedTab) S.feedTab = g.feedTab;
+    if (g.search) S.stacks.foryou.push({ v: 'search' });
     if (g.rules) S.pop = 'rules';
-    if (g.open) S.stacks.foryou.push({ v: 'detail', id: g.open });
-    if (g.updates) S.stacks.foryou.push({ v: 'updates', id: g.updates });
-    if (g.ask) S.stacks.foryou.push({ v: 'chat', id: g.ask, full: !!g.askFull });
+    if (g.open) S.stacks[S.tab].push({ v: 'detail', id: g.open });
+    if (g.updates) S.stacks[S.tab].push({ v: 'updates', id: g.updates });
+    if (g.ask) S.stacks[S.tab].push({ v: 'chat', id: g.ask, full: !!g.askFull });
     if (g.q) { S.q = g.q; S.searchTab = 'people'; }
-    if (g.profile) S.stacks.search.push({ v: 'profile', id: g.profile });
+    if (g.profile) S.stacks[S.tab].push({ v: 'profile', id: g.profile });
     if (g.settings) { S.stacks.me.push({ v: 'settings' }); if (g.settings !== true) S.stacks.me.push({ v: g.settings }); }
     lastKeys = {};
     skipNav = true;
@@ -1574,6 +1802,13 @@
     if (next !== headHidden) { headHidden = next; applyHead(); }
   }, true);
   window.__applyHead = applyHead;
+  /* 12-08 Search (Apple Music): once the page scrolls, the title goes and the field stays in the control row as glass */
+  app.addEventListener('scroll', e => {
+    const sc = e.target;
+    if (!sc.classList || !sc.classList.contains('scroll')) return;
+    const pn = sc.parentElement;
+    if (pn && pn.querySelector(':scope > .s-head')) pn.classList.toggle('s-scrolled', sc.scrollTop > 8);
+  }, true);
 
   /* ── media viewer (images and videos) ──
      Tap an image or a video in a list or a detail and it grows from where it sits into a black,
