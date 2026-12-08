@@ -601,6 +601,8 @@ function renderLanding(api) {
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
     // (speed 0 → the line's speed), then it trails the line by half a step as before — same path, no kink.
     const lag = f => f < 1 ? f * f / 2 : f - .5;
+    const LIST_E = bz(.6, 0, .12, 1);
+    const invAbove = o => { for (let i = 0; i < N - 1; i++) if (o >= above[i + 1]) return Math.min(N - 1, i + (above[i] - o) / Math.max(1, above[i] - above[i + 1])); return N - 1; };
     const at = k => Math.min(N - 1, Math.max(0, lag(F(k))));
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (47): "很卡顿 / 滚动不柔顺" — the per-frame SVG blur and the per-frame mask gradient made the browser redraw the
@@ -618,10 +620,14 @@ function renderLanding(api) {
     // last 17% of the run); the line and the number carry on under it until they land.
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
     await tween(T, x => x, k => {
-      const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
+      const p = Math.min(SEG, prog(k)), now = k * T;
+      // 12-08 (5): "最开始…先滚动一下，再快速滚动，不顺" — stepping through the versions (f) made the speed jump at each version
+      // (they differ in height) and the old start crept, then rushed. The list now moves by pixels on one smooth curve
+      // (LIST_E): one build-up, one peak, one landing; f is read back from the pixel position for the window height and Latest.
+      const runPx = SLOW + (above[0] - SLOW) * (1 - LIST_E(Math.min(1, k))), f = invAbove(runPx);
       while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
       while (shownL + 1 < N && f >= shownL + .5) { tlItems[shownL].classList.remove('is-latest'); shownL++; tlItems[shownL].classList.add('is-latest'); }   // the list's own "Latest"   // middle nodes pop quicker (300ms), to keep up
-      const off = runOff(f) - SLOW + slowLeft(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
+      const off = runPx - SLOW + slowLeft(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       const tf = `translate3d(0,${(-off).toFixed(2)}px,0)`; tlItems.forEach(li => { li.style.transform = tf; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
