@@ -173,7 +173,7 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [5600, 5200, 5100, 4800];   // 12-04 (44): step 1 hands over at 5.6s (F ≈ 4.45: the last update still settling) while its line is still slowing (LINE_RUN)
+const SEGMENTS = [6050, 5200, 5100, 4800];   // 12-08 (3): step 1 = 0.65 entry + 3.4 story + ~2 slow drift on the last update   // 12-04 (44): step 1 hands over at 5.6s (F ≈ 4.45: the last update still settling) while its line is still slowing (LINE_RUN)
 //   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
 const LINE_RUN = 7200;   // the time step 1's line run is laid out for (it finishes inside step 2)
 //   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
@@ -347,7 +347,7 @@ function renderLanding(api) {
   const tlItems = [...n1.querySelectorAll('.v4-tl-item')].reverse();   // oldest first
   // 12-04 (2): only the current update is shown (k = the latest by default); the card's height follows it.
   const tlBox = n1.querySelector('.v4-tl');
-  const tlShow = (k = tlItems.length - 1) => { tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
+  const tlShow = (k = tlItems.length - 1) => { { const fe = n1.querySelector('.v4-tl-fade'); if (fe) fe.style.opacity = '0'; } tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
     tlItems.forEach((li, i) => { li.getAnimations().forEach(a => a.cancel()); li.hidden = i !== k; li.style.transform = ''; li.classList.toggle('is-out', false); li.classList.toggle('is-latest', i === k); }); };
   const retTone = v => retWrap.classList.toggle('is-down', v < 0);
   const pctText = v => { const r = Math.round(v * 10) / 10; return `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(1)}%`; };
@@ -507,7 +507,7 @@ function renderLanding(api) {
     skClear();
     running().forEach(a => a.cancel());
     board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
-    if (!tailOn) { num.textContent = RET_FINAL; chartAt(SEG); retTone(1); } tlShow();
+    if (!tailOn) { num.textContent = RET_FINAL; chartAt(SEG); retTone(1); tlShow(); }   // 12-08: on the natural 1 → 2 hand-off the list keeps its drift
     if (index === 0) { show1(n1); ovVisible(false); sigVisible(false); place(centred(1), 1); stageGrey(1); }
     else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - sigDrift(), 1, LIST_S); stageGrey(1); }
     else if (index === 2) { show1(n1); sigVisible(false); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
@@ -587,7 +587,11 @@ function renderLanding(api) {
     // It is done just before step 1 hands over (TL), so the full line is on screen before the card moves on.
     // 12-08 (2): "有点慢了…之前最后还能稳定一会儿" — the list and the line are both done ~1s before step 1 hands over, so the
     // finished card holds still for a beat. HOLD = that still beat; the line ends a little before the list lands.
-    const HOLD = 1000, RUN1 = Math.max(2800, SEGMENTS[0] - 650 - entryLag - HOLD), TL = RUN1 - 250;
+    // 12-08 (3): "应该在后面的2秒左右最后一个update缓慢在卡片里滚动" — no still beat: the last ~2s the latest update keeps
+    // scrolling slowly inside the card (V1 px/s, easing in as the run lands), on into step 2, like the other steps' drift.
+    const HOLD = 2000, RUN1 = Math.max(2800, SEGMENTS[0] - 650 - entryLag - HOLD), TL = RUN1 - 250;
+    const V1 = 12, DS = RUN1 - 700, DR = 900;   // drift starts DS ms into the run and reaches V1 over DR ms
+    const drift1 = ms => { const x = ms - DS; if (x <= 0) return 0; return x < DR ? V1 * x * x / (2 * DR) / 1000 : V1 * (x - DR / 2) / 1000; };
     const prog = k => Math.min(SEG, Math.max(0, k) * (RUN1 / TL) * SEG);
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
@@ -613,21 +617,25 @@ function renderLanding(api) {
       const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
       while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
       while (shownL + 1 < N && f >= shownL + .5) { tlItems[shownL].classList.remove('is-latest'); shownL++; tlItems[shownL].classList.add('is-latest'); }   // the list's own "Latest"   // middle nodes pop quicker (300ms), to keep up
-      const off = lerp(above, f), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
+      const off = lerp(above, f) + drift1(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       const tf = `translate3d(0,${(-off).toFixed(2)}px,0)`; tlItems.forEach(li => { li.style.transform = tf; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
       const q = Math.round(Math.min(3, vS * 3) * 2) / 2;   // CSS blur, 0…3px in 0.5px steps
       if (q !== blurQ) { blurQ = q; const fl = q ? `blur(${q}px)` : ''; tlItems.forEach(li => { li.style.filter = fl; }); }
-      fadeEl.style.opacity = Math.min(1, vS * 2.2).toFixed(2);
+      fadeEl.style.opacity = Math.min(1, Math.max(vS * 2.2, drift1(now) / 8)).toFixed(2);   // the drift scrolls the top edge too
       const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
       chartAt(p, pulse);
       const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = pctText(rv);
     }, live);
     if (!live()) return;
-    tlItems.forEach(li => { li.style.filter = ''; li.style.willChange = ''; }); fadeEl.style.opacity = '0';
+    tlItems.forEach(li => { li.style.filter = ''; });
     num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
+    { const t1 = performance.now() - T;   // the slow drift goes on (into step 2 on a natural hand-off)
+      const g = now => { if (!live()) return; const tf = `translate3d(0,${(-drift1(now - t1)).toFixed(2)}px,0)`;
+        tlItems.forEach(li => { li.style.transform = tf; }); fadeEl.style.opacity = Math.min(1, drift1(now - t1) / 8).toFixed(2); requestAnimationFrame(g); };
+      requestAnimationFrame(g); }
   }
 
   // 2 · Signals: one scroll up — the Signals title and the signal cards follow the card with a
