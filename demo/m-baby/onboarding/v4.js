@@ -173,7 +173,7 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [5600, 5200, 5100, 4800];   // 12-04 (44): step 1 hands over at 5.6s (F ≈ 4.45: the last update still settling) while its line is still slowing (LINE_RUN)
+const SEGMENTS = [5600, 5200, 5100, 4800];   // 12-08 (3): step 1 = 0.65 entry + ~2.95 story + ~2 slow drift on the last update (total unchanged)
 //   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
 const LINE_RUN = 7200;   // the time step 1's line run is laid out for (it finishes inside step 2)
 //   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
@@ -267,11 +267,11 @@ function renderLanding(api) {
     // small node while its colour deepens to full.
     // 12-04 (12): quicker — it starts bigger (r 16) and fully transparent, snaps down (ease-in) while it fills in,
     // undershoots to r 1.6 and springs back to the node's 2.5.
-    const q = pulse > 0 ? Math.min(1, pulse) : 1, NODE_R = 4.5;   // 12-04: nodes r 4.5 (was 2.5, too small; 3.5 still not enough)
+    const q = pulse > 0 ? Math.min(1, pulse) : 1, NODE_R = 3;   // 12-08: a third smaller (was 4.5)   // 12-04: nodes r 4.5 (was 2.5, too small; 3.5 still not enough)
     // 12-04 (14): a spring, not a scripted curve — the disc (r 14) starts at rest, picks up speed on its own as it
     // shrinks, dips just below the node and springs back (damping 0.72: a light bounce).
     const popR = x => { const Z = .72, W = 15, T = x * .56, wd = W * Math.sqrt(1 - Z * Z);
-      return NODE_R + (16 - NODE_R) * Math.exp(-Z * W * T) * (Math.cos(wd * T) + Z / Math.sqrt(1 - Z * Z) * Math.sin(wd * T)); };
+      return NODE_R + (11 - NODE_R) * Math.exp(-Z * W * T) * (Math.cos(wd * T) + Z / Math.sqrt(1 - Z * Z) * Math.sin(wd * T)); };
     const dotG = reached.map((u, j) => { const last = j === reached.length - 1, cx = X(u).toFixed(1), cy = Y(RV[u]).toFixed(2);
       return last && q < 1 ? { cx, cy, r: popR(q).toFixed(2), op: Math.min(1, q / .4).toFixed(3), cls: '' }
         : { cx, cy, r: String(NODE_R), op: '', cls: last ? 'v4-dot-latest' : 'v4-dot-earlier' }; });
@@ -347,7 +347,7 @@ function renderLanding(api) {
   const tlItems = [...n1.querySelectorAll('.v4-tl-item')].reverse();   // oldest first
   // 12-04 (2): only the current update is shown (k = the latest by default); the card's height follows it.
   const tlBox = n1.querySelector('.v4-tl');
-  const tlShow = (k = tlItems.length - 1) => { tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
+  const tlShow = (k = tlItems.length - 1) => { { const fe = n1.querySelector('.v4-tl-fade'); if (fe) fe.style.opacity = '0'; } tlBox.getAnimations().forEach(a => a.cancel()); tlBox.style.height = ''; tlBox.style.filter = ''; tlBox.style.webkitMaskImage = tlBox.style.maskImage = ''; tlItems.slice().reverse().forEach(li => tlBox.appendChild(li));
     tlItems.forEach((li, i) => { li.getAnimations().forEach(a => a.cancel()); li.hidden = i !== k; li.style.transform = ''; li.classList.toggle('is-out', false); li.classList.toggle('is-latest', i === k); }); };
   const retTone = v => retWrap.classList.toggle('is-down', v < 0);
   const pctText = v => { const r = Math.round(v * 10) / 10; return `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(1)}%`; };
@@ -507,7 +507,7 @@ function renderLanding(api) {
     skClear();
     running().forEach(a => a.cancel());
     board.querySelectorAll('.v4-board-row, .v4-board-head').forEach(e => { e.style.transform = ''; });
-    if (!tailOn) { num.textContent = RET_FINAL; chartAt(SEG); retTone(1); } tlShow();
+    if (!tailOn) { num.textContent = RET_FINAL; chartAt(SEG); retTone(1); tlShow(); }   // 12-08: on the natural 1 → 2 hand-off the list keeps its drift
     if (index === 0) { show1(n1); ovVisible(false); sigVisible(false); place(centred(1), 1); stageGrey(1); }
     else if (index === 1) { show1(n1); ovVisible(false); sigVisible(true); place(0, 1, LIST_S); place(n2Top() - sigDrift(), 1, LIST_S); stageGrey(1); }
     else if (index === 2) { show1(n1); sigVisible(false); ovVisible(true); place(0, 1, LIST_S); place(n2Top(), 1, LIST_S); ovItems.forEach(e => { e.style.opacity = ''; }); stageGrey(1); }
@@ -532,28 +532,11 @@ function renderLanding(api) {
       const lr = li.getBoundingClientRect(), k = li.offsetHeight / lr.height || 1;
       const bottoms = rows.map(row => Math.max(...row.filter(Boolean).map(el => (el.getBoundingClientRect().bottom - lr.top) * k)));
       return { h: li.offsetHeight, top: centred(1), rows, bottoms }; });
-    tlShow(0); const y1 = Math.min(...geo.map(x => x.top)), y0 = y1; place(y0, 0);   // 12-04: one top for the whole step (centred for the tallest update)
+    tlShow(0); const y1 = Math.min(...geo.map(x => x.top)), y0 = y1; place(y0, 1);   // 12-08 (7): the return is open from the start (see below)   // 12-04: one top for the whole step (centred for the tallest update)
     if (api.reduced()) return settle(0);
-    // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
-    // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
-    const S0 = .78, D0 = 120 + entryLag, DY = 420, PERSP = 'perspective(900px)';   // entryLag: after the Leaderboard has started to leave (loop)
-    // 12-01: the entry runs on the layer around the card, not on the card itself (see place()).
-    const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
-    n1.animate([
-      { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
-      { opacity: 1, offset: .35 },
-      { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
-    ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
-    await sleep(650 + entryLag); if (!valid(t)) return;
-    // The return opens under the author row and its line starts at once.
-    retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
-    retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
-    tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
-    // 12-04 (5): one run, one speed (MS per data point), no stops. The moment the line reaches an update's node,
-    // the node pops (grows with a halo) and that update comes in on top of the card, pushing the old one down and out.
-    // 12-04 (6): the line runs to the very end of step 1 (no stop at the end either): its speed is set so the run
-    // fills the step. Each update's height and centred card top are measured once up front, so an update coming
-    // in does no layout work mid-run (that could cost a frame and read as the line stopping).
+    // 12-08 (6): "起速还是有顿挫感" — all of the list's setup (unhiding the five updates, their layers, the fade strip, a
+    // forced layout) used to run in the very frame the list set off (a ~45ms frame). It now runs here, before the card
+    // comes in; the first moving frame only moves.
     const POP = 560;
     // 12-04 (33): "把整个updates当成一个列表，只是从最下面那条锚点到最上面那条" — the updates are one list (newest on
     // top, as on the page) seen through the card's one-update window. The window starts anchored on the bottom item
@@ -585,12 +568,37 @@ function renderLanding(api) {
     // 12-08: "折线匀速动吧，不用跟下面的update保持一致" — the line (and the number) run at one even speed over the whole run,
     // on their own; only the update list keeps the steep F curve. The nodes still pop as the line reaches them.
     // It is done just before step 1 hands over (TL), so the full line is on screen before the card moves on.
-    const TL = Math.max(2500, SEGMENTS[0] - 650 - entryLag - 200);
-    const prog = k => Math.min(SEG, Math.max(0, k) * (Math.max(3000, LINE_RUN - 650 - entryLag - 60) / TL) * SEG);
+    // 12-08 (2): "有点慢了…之前最后还能稳定一会儿" — the list and the line are both done ~1s before step 1 hands over, so the
+    // finished card holds still for a beat. HOLD = that still beat; the line ends a little before the list lands.
+    // 12-08 (3): "应该在后面的2秒左右最后一个update缓慢在卡片里滚动" — no still beat: the last ~2s the latest update keeps
+    // scrolling slowly inside the card (V1 px/s, easing in as the run lands), on into step 2, like the other steps' drift.
+    const HOLD = 2000, RUN1 = Math.max(2800, SEGMENTS[0] - 650 - entryLag - HOLD), TL = RUN1 - 250;
+    // 12-08 (4): "不要反向滚动，保持之前的方向，只是最后两秒速度非常慢，到切换第二步时刚好滚动到顶" — the fast run lands SLOW px
+    // short of the top, and a slow approach (same direction) takes those last px over the step's last ~2.7s (starting
+    // while the run is still landing, so the two speeds add up and never reverse), reaching the top exactly at the hand-off.
+    // 12-08 (8): "最后缓慢滚动的部分还要再往前走一点，最后一次update的时间出来得太晚" — less left for the slow part (18px) and it
+    // covers most of it early (ease-out), so the latest update's date row is in view soon after the run lands; the rest
+    // is a very slow creep to the top at the hand-off.
+    const SLOW = 18, TEND = SEGMENTS[0] - 650 - entryLag, DS = RUN1 - 700;
+    const slowLeft = ms => { const x = Math.min(1, Math.max(0, (ms - DS) / (TEND - DS))); return SLOW * (1 - x) ** 2.2; };   // px still to go
+    const runOff = f => SLOW + (lerp(above, f) - 0) * (1 - SLOW / Math.max(1, above[0]));   // the run, ending SLOW short of the top
+    const prog = k => Math.min(SEG, Math.max(0, k) * (RUN1 / TL) * SEG);
+    // 12-08 (9): "折线最后也不要完全停下" — the line runs at one even speed through the story, then eases (B ms) down to a much
+    // slower even speed (R of it) and creeps on until the hand-off (TEND), where it reaches Now. Fraction of the axis at ms:
+    const LT0 = RUN1 - 450, LB = 700, LR = .12;
+    const lineV1 = 1 / (LT0 + (1 + LR) / 2 * LB + LR * Math.max(0, (SEGMENTS[0] - 650 - entryLag) - LT0 - LB));
+    const lineAt = ms => { const TE = SEGMENTS[0] - 650 - entryLag, v1 = lineV1, v2 = LR * v1;
+      if (ms <= LT0) return v1 * ms;
+      const x = Math.min(ms - LT0, LB), u = x / LB;   // cosine blend v1 → v2 over LB
+      let a = v1 * LT0 + v1 * x + (v2 - v1) * (x / 2 - LB / (2 * Math.PI) * Math.sin(Math.PI * u));
+      if (ms > LT0 + LB) a += v2 * Math.min(ms - LT0 - LB, TE - LT0 - LB);
+      return Math.min(1, a); };
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
     // (speed 0 → the line's speed), then it trails the line by half a step as before — same path, no kink.
     const lag = f => f < 1 ? f * f / 2 : f - .5;
+    const LIST_E = bz(.6, 0, .12, 1);
+    const invAbove = o => { for (let i = 0; i < N - 1; i++) if (o >= above[i + 1]) return Math.min(N - 1, i + (above[i] - o) / Math.max(1, above[i] - above[i + 1])); return N - 1; };
     const at = k => Math.min(N - 1, Math.max(0, lag(F(k))));
     const lerp = (arr, f) => { const i = Math.min(N - 1, Math.floor(f)), j = Math.min(N - 1, i + 1), u = f - i; return arr[i] + (arr[j] - arr[i]) * u; };
     // 12-04 (47): "很卡顿 / 滚动不柔顺" — the per-frame SVG blur and the per-frame mask gradient made the browser redraw the
@@ -602,30 +610,63 @@ function renderLanding(api) {
     if (!fadeEl) { fadeEl = document.createElement('i'); fadeEl.className = 'v4-tl-fade'; tlBox.parentElement.appendChild(fadeEl); }
     fadeEl.style.top = `${tlBox.offsetTop}px`; fadeEl.style.opacity = '0';
     let blurQ = -1;
+    // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
+    // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
+    const S0 = .78, D0 = 120 + entryLag, DY = 420, PERSP = 'perspective(900px)';   // entryLag: after the Leaderboard has started to leave (loop)
+    // 12-01: the entry runs on the layer around the card, not on the card itself (see place()).
+    const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
+    n1.animate([
+      { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
+      { opacity: 1, offset: .35 },
+      { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
+    ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
+    await sleep(650 + entryLag); if (!valid(t)) return;
+    // The return opens under the author row and its line starts at once.
+    // 12-08 (7): "第一段滚动后会顿一下再接第二段加速" — the return used to open here (900ms), pushing the update list down
+    // just as the list set off: the push (fast, then stopping) plus the list's slow start read as a first scroll, a
+    // pause, then the rush. The card now comes in with the return already open (+0.0%, the line at its start), so the
+    // only thing moving the list is its own scroll.
+    // 12-04 (5): one run, one speed (MS per data point), no stops. The moment the line reaches an update's node,
+    // the node pops (grows with a halo) and that update comes in on top of the card, pushing the old one down and out.
+    // 12-04 (6): the line runs to the very end of step 1 (no stop at the end either): its speed is set so the run
+    // fills the step. Each update's height and centred card top are measured once up front, so an update coming
+    // in does no layout work mid-run (that could cost a frame and read as the line stopping).
     let shownL = 0, shown = 0, popAt = -1e9, popLen = POP, lastOff = above[0], lastNow = 0, vS = 0;
-    const T = Math.max(3000, LINE_RUN - 650 - entryLag - 60);
+    const T = RUN1;
     // 12-04 (37): "别等update和return数字完全停止再上signal" — step 2 starts while the line is still slowing (about the
     // last 17% of the run); the line and the number carry on under it until they land.
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
-    await tween(T, x => x, k => {
-      const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
+    const drawLine = now => { const p = Math.min(SEG, lineAt(now) * SEG);
       while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
+      const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
+      chartAt(p, pulse);
+      const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = p >= SEG ? RET_FINAL : pctText(rv);
+      return p < SEG || pulse > 0; };
+    await tween(T, x => x, k => {
+      const now = k * T, p = Math.min(SEG, lineAt(now) * SEG);
+      // 12-08 (5): "最开始…先滚动一下，再快速滚动，不顺" — stepping through the versions (f) made the speed jump at each version
+      // (they differ in height) and the old start crept, then rushed. The list now moves by pixels on one smooth curve
+      // (LIST_E): one build-up, one peak, one landing; f is read back from the pixel position for the window height and Latest.
+      const runPx = SLOW + (above[0] - SLOW) * (1 - LIST_E(Math.min(1, k))), f = invAbove(runPx);
       while (shownL + 1 < N && f >= shownL + .5) { tlItems[shownL].classList.remove('is-latest'); shownL++; tlItems[shownL].classList.add('is-latest'); }   // the list's own "Latest"   // middle nodes pop quicker (300ms), to keep up
-      const off = lerp(above, f), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
+      const off = runPx - SLOW + slowLeft(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       const tf = `translate3d(0,${(-off).toFixed(2)}px,0)`; tlItems.forEach(li => { li.style.transform = tf; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
       const q = Math.round(Math.min(3, vS * 3) * 2) / 2;   // CSS blur, 0…3px in 0.5px steps
       if (q !== blurQ) { blurQ = q; const fl = q ? `blur(${q}px)` : ''; tlItems.forEach(li => { li.style.filter = fl; }); }
-      fadeEl.style.opacity = Math.min(1, vS * 2.2).toFixed(2);
-      const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
-      chartAt(p, pulse);
-      const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = pctText(rv);
+      fadeEl.style.opacity = Math.min(1, Math.max(vS * 2.2, (now > DS ? slowLeft(now) : 0) / 8)).toFixed(2);   // soft top edge while the latest's top is still above
+      drawLine(now);
     }, live);
     if (!live()) return;
-    tlItems.forEach(li => { li.style.filter = ''; li.style.willChange = ''; }); fadeEl.style.opacity = '0';
-    num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
+    tlItems.forEach(li => { li.style.filter = ''; });
+    { const t1 = performance.now() - T;   // the slow list tail and the line's slow creep go on (into step 2 on a natural hand-off)
+      const g = now => { if (!live()) return; const left = slowLeft(now - t1), tf = `translate3d(0,${(-left).toFixed(2)}px,0)`;
+        tlItems.forEach(li => { li.style.transform = tf; }); fadeEl.style.opacity = Math.min(1, left / 8).toFixed(2);
+        const more = drawLine(now - t1);
+        if (left > 0 || more) requestAnimationFrame(g); else { num.textContent = RET_FINAL; retTone(1); chartAt(SEG); } };
+      requestAnimationFrame(g); }
   }
 
   // 2 · Signals: one scroll up — the Signals title and the signal cards follow the card with a

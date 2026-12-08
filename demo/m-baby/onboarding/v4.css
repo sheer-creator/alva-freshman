@@ -83,7 +83,7 @@ html[data-theme='dark']{--v4-g02:rgba(255,255,255,.06);--v4-br7:rgba(255,255,255
 .v4-ret-num{display:block;padding:0 16px;font-size:24px;line-height:34px;font-weight:500;color:var(--m3);font-variant-numeric:tabular-nums}
 .v4-ret-chart{height:40px;padding:0 16px;color:var(--m3)}
 .v4-vchart{display:block;width:100%;height:40px;overflow:visible}
-.v4-dot-earlier{fill:var(--bg-container);stroke:currentColor;stroke-width:1.5}
+.v4-dot-earlier{fill:var(--bg-container);stroke:currentColor;stroke-width:1.2}
 .v4-dot-latest,.v4-dot-now{fill:currentColor}
 .v4-axis{display:flex;justify-content:space-between;padding:0 16px;font-size:12px;line-height:20px;color:var(--n5)}
 .v4-upd{display:flex;gap:12px;padding:0 16px}
