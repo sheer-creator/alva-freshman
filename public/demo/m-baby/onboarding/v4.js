@@ -257,8 +257,10 @@ function renderLanding(api) {
     if (head) pts.push([p, retValue(p)]);
     let lo = Math.min(0, ...pts.map(q => q[1])), hi = Math.max(0, ...pts.map(q => q[1]));
     if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4; }
-    // Always spread across the full width (12-04 (38) tried a fixed time axis — reverted: only the rhythm was to change).
-    const X = x => x / p * RW, Y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
+    // 12-08: "横轴一开始就是固定的完整的时间跨度，线从左到右越来越长，直到撑满宽度" — the x axis is the whole span from the
+    // first frame (Jul 23 → Now); the line grows left to right and fills the width only at the end. (Replaces 12-04 (38)'s
+    // always-full-width spread.) The y axis still fits what has been drawn so far.
+    const X = x => x / SEG * RW, Y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
     const d = pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(2)}`).join('');
     const reached = UPD_AT.filter(u => u <= p + 1e-6);
     // 12-04 (10): a new node arrives as a big pale disc (r 11, 20%) that shrinks faster and faster (ease-in) into the
