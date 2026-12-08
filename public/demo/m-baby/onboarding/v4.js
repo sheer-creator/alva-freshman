@@ -173,7 +173,7 @@ const LANDING = [
   { title: 'Then it sums it all up.', text: 'The Overview boils every signal down to what’s working for your idea and what isn’t.' },
   { title: 'Find theses that make money.', text: 'The Leaderboard shows what’s working and the people behind it.' },
 ];
-const SEGMENTS = [6050, 5200, 5100, 4800];   // 12-08 (3): step 1 = 0.65 entry + 3.4 story + ~2 slow drift on the last update   // 12-04 (44): step 1 hands over at 5.6s (F ≈ 4.45: the last update still settling) while its line is still slowing (LINE_RUN)
+const SEGMENTS = [5600, 5200, 5100, 4800];   // 12-08 (3): step 1 = 0.65 entry + ~2.95 story + ~2 slow drift on the last update (total unchanged)
 //   // 12-04 (37): step 1 hands over at 6.6s while its line is still slowing (LINE_RUN)
 const LINE_RUN = 7200;   // the time step 1's line run is laid out for (it finishes inside step 2)
 //   // 12-04: step 1 plays four updates (one slow, one quicker, two very quick) and then holds the last one ~2.6s
