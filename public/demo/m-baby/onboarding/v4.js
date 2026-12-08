@@ -590,8 +590,12 @@ function renderLanding(api) {
     // 12-08 (3): "应该在后面的2秒左右最后一个update缓慢在卡片里滚动" — no still beat: the last ~2s the latest update keeps
     // scrolling slowly inside the card (V1 px/s, easing in as the run lands), on into step 2, like the other steps' drift.
     const HOLD = 2000, RUN1 = Math.max(2800, SEGMENTS[0] - 650 - entryLag - HOLD), TL = RUN1 - 250;
-    const V1 = 12, DS = RUN1 - 700, DR = 900;   // drift starts DS ms into the run and reaches V1 over DR ms
-    const drift1 = ms => { const x = ms - DS; if (x <= 0) return 0; return x < DR ? V1 * x * x / (2 * DR) / 1000 : V1 * (x - DR / 2) / 1000; };
+    // 12-08 (4): "不要反向滚动，保持之前的方向，只是最后两秒速度非常慢，到切换第二步时刚好滚动到顶" — the fast run lands SLOW px
+    // short of the top, and a slow approach (same direction) takes those last px over the step's last ~2.7s (starting
+    // while the run is still landing, so the two speeds add up and never reverse), reaching the top exactly at the hand-off.
+    const SLOW = 26, TEND = SEGMENTS[0] - 650 - entryLag, DS = RUN1 - 700;
+    const slowLeft = ms => { const x = Math.min(1, Math.max(0, (ms - DS) / (TEND - DS))); return SLOW * (1 - x * x * (3 - 2 * x)); };   // px still to go
+    const runOff = f => SLOW + (lerp(above, f) - 0) * (1 - SLOW / Math.max(1, above[0]));   // the run, ending SLOW short of the top
     const prog = k => Math.min(SEG, Math.max(0, k) * (RUN1 / TL) * SEG);
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
@@ -617,14 +621,14 @@ function renderLanding(api) {
       const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
       while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
       while (shownL + 1 < N && f >= shownL + .5) { tlItems[shownL].classList.remove('is-latest'); shownL++; tlItems[shownL].classList.add('is-latest'); }   // the list's own "Latest"   // middle nodes pop quicker (300ms), to keep up
-      const off = lerp(above, f) + drift1(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
+      const off = runOff(f) - SLOW + slowLeft(now), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       const tf = `translate3d(0,${(-off).toFixed(2)}px,0)`; tlItems.forEach(li => { li.style.transform = tf; });
       tlBox.style.height = `${lerp(H, f).toFixed(2)}px`;
       vS += (v - vS) * .35;   // a little smoothing, so the blur doesn't flicker frame to frame
       const q = Math.round(Math.min(3, vS * 3) * 2) / 2;   // CSS blur, 0…3px in 0.5px steps
       if (q !== blurQ) { blurQ = q; const fl = q ? `blur(${q}px)` : ''; tlItems.forEach(li => { li.style.filter = fl; }); }
-      fadeEl.style.opacity = Math.min(1, Math.max(vS * 2.2, drift1(now) / 8)).toFixed(2);   // the drift scrolls the top edge too
+      fadeEl.style.opacity = Math.min(1, Math.max(vS * 2.2, (now > DS ? slowLeft(now) : 0) / 8)).toFixed(2);   // soft top edge while the latest's top is still above
       const pulse = now - popAt < popLen ? (now - popAt) / popLen : 0;
       chartAt(p, pulse);
       const rv = retValue(Math.max(.0001, p)); retTone(Math.round(rv * 10) / 10); num.textContent = pctText(rv);
@@ -633,8 +637,9 @@ function renderLanding(api) {
     tlItems.forEach(li => { li.style.filter = ''; });
     num.textContent = RET_FINAL; retTone(1); chartAt(SEG);
     { const t1 = performance.now() - T;   // the slow drift goes on (into step 2 on a natural hand-off)
-      const g = now => { if (!live()) return; const tf = `translate3d(0,${(-drift1(now - t1)).toFixed(2)}px,0)`;
-        tlItems.forEach(li => { li.style.transform = tf; }); fadeEl.style.opacity = Math.min(1, drift1(now - t1) / 8).toFixed(2); requestAnimationFrame(g); };
+      const g = now => { if (!live()) return; const left = slowLeft(now - t1), tf = `translate3d(0,${(-left).toFixed(2)}px,0)`;
+        tlItems.forEach(li => { li.style.transform = tf; }); fadeEl.style.opacity = Math.min(1, left / 8).toFixed(2);
+        if (left > 0) requestAnimationFrame(g); };
       requestAnimationFrame(g); }
   }
 
