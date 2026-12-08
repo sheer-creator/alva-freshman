@@ -267,11 +267,11 @@ function renderLanding(api) {
     // small node while its colour deepens to full.
     // 12-04 (12): quicker — it starts bigger (r 16) and fully transparent, snaps down (ease-in) while it fills in,
     // undershoots to r 1.6 and springs back to the node's 2.5.
-    const q = pulse > 0 ? Math.min(1, pulse) : 1, NODE_R = 4.5;   // 12-04: nodes r 4.5 (was 2.5, too small; 3.5 still not enough)
+    const q = pulse > 0 ? Math.min(1, pulse) : 1, NODE_R = 3;   // 12-08: a third smaller (was 4.5)   // 12-04: nodes r 4.5 (was 2.5, too small; 3.5 still not enough)
     // 12-04 (14): a spring, not a scripted curve — the disc (r 14) starts at rest, picks up speed on its own as it
     // shrinks, dips just below the node and springs back (damping 0.72: a light bounce).
     const popR = x => { const Z = .72, W = 15, T = x * .56, wd = W * Math.sqrt(1 - Z * Z);
-      return NODE_R + (16 - NODE_R) * Math.exp(-Z * W * T) * (Math.cos(wd * T) + Z / Math.sqrt(1 - Z * Z) * Math.sin(wd * T)); };
+      return NODE_R + (11 - NODE_R) * Math.exp(-Z * W * T) * (Math.cos(wd * T) + Z / Math.sqrt(1 - Z * Z) * Math.sin(wd * T)); };
     const dotG = reached.map((u, j) => { const last = j === reached.length - 1, cx = X(u).toFixed(1), cy = Y(RV[u]).toFixed(2);
       return last && q < 1 ? { cx, cy, r: popR(q).toFixed(2), op: Math.min(1, q / .4).toFixed(3), cls: '' }
         : { cx, cy, r: String(NODE_R), op: '', cls: last ? 'v4-dot-latest' : 'v4-dot-earlier' }; });
