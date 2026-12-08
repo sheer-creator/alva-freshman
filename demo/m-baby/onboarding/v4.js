@@ -257,8 +257,10 @@ function renderLanding(api) {
     if (head) pts.push([p, retValue(p)]);
     let lo = Math.min(0, ...pts.map(q => q[1])), hi = Math.max(0, ...pts.map(q => q[1]));
     if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4; }
-    // Always spread across the full width (12-04 (38) tried a fixed time axis — reverted: only the rhythm was to change).
-    const X = x => x / p * RW, Y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
+    // 12-08: "横轴一开始就是固定的完整的时间跨度，线从左到右越来越长，直到撑满宽度" — the x axis is the whole span from the
+    // first frame (Jul 23 → Now); the line grows left to right and fills the width only at the end. (Replaces 12-04 (38)'s
+    // always-full-width spread.) The y axis still fits what has been drawn so far.
+    const X = x => x / SEG * RW, Y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
     const d = pts.map((q, i) => `${i ? 'L' : 'M'}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(2)}`).join('');
     const reached = UPD_AT.filter(u => u <= p + 1e-6);
     // 12-04 (10): a new node arrives as a big pale disc (r 11, 20%) that shrinks faster and faster (ease-in) into the
@@ -580,7 +582,11 @@ function renderLanding(api) {
     const RUSH = bz(.8, 0, .04, 1)   // 12-04 (45): steeper still — the middle versions pass ~1.7× faster (was .6, 0, .1, 1)
    , FMAX = N - .5;
     const F = k => FMAX * RUSH(Math.min(1, Math.max(0, k)));
-    const prog = k => Math.min(SEG, F(k) * SEG / FMAX);
+    // 12-08: "折线匀速动吧，不用跟下面的update保持一致" — the line (and the number) run at one even speed over the whole run,
+    // on their own; only the update list keeps the steep F curve. The nodes still pop as the line reaches them.
+    // It is done just before step 1 hands over (TL), so the full line is on screen before the card moves on.
+    const TL = Math.max(2500, SEGMENTS[0] - 650 - entryLag - 200);
+    const prog = k => Math.min(SEG, Math.max(0, k) * (Math.max(3000, LINE_RUN - 650 - entryLag - 60) / TL) * SEG);
     // 12-07: "第一个update开始滚动得有点突然，停了一会儿忽然动起来" — the list used to wait until F reached .5 and then
     // set off at the line's speed by then (a kink: still, then moving). Now it eases off: f²/2 over the first step
     // (speed 0 → the line's speed), then it trails the line by half a step as before — same path, no kink.
@@ -596,14 +602,15 @@ function renderLanding(api) {
     if (!fadeEl) { fadeEl = document.createElement('i'); fadeEl.className = 'v4-tl-fade'; tlBox.parentElement.appendChild(fadeEl); }
     fadeEl.style.top = `${tlBox.offsetTop}px`; fadeEl.style.opacity = '0';
     let blurQ = -1;
-    let shown = 0, popAt = -1e9, popLen = POP, lastOff = above[0], lastNow = 0, vS = 0;
+    let shownL = 0, shown = 0, popAt = -1e9, popLen = POP, lastOff = above[0], lastNow = 0, vS = 0;
     const T = Math.max(3000, LINE_RUN - 650 - entryLag - 60);
     // 12-04 (37): "别等update和return数字完全停止再上signal" — step 2 starts while the line is still slowing (about the
     // last 17% of the run); the line and the number carry on under it until they land.
     tailTok = t; const live = () => valid(t) || (tailOn && tailTok === t && pageIndex === 1);
     await tween(T, x => x, k => {
       const p = Math.min(SEG, prog(k)), now = k * T, f = Math.max(0, Math.min(N - 1, at(k)));
-      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { tlItems[shown].classList.remove('is-latest'); shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; tlItems[shown].classList.add('is-latest'); }   // middle nodes pop quicker (300ms), to keep up
+      while (shown + 1 < UPD_AT.length && p >= UPD_AT[shown + 1]) { shown++; popAt = now; popLen = shown < N - 1 ? 300 : POP; }   // the line's nodes
+      while (shownL + 1 < N && f >= shownL + .5) { tlItems[shownL].classList.remove('is-latest'); shownL++; tlItems[shownL].classList.add('is-latest'); }   // the list's own "Latest"   // middle nodes pop quicker (300ms), to keep up
       const off = lerp(above, f), v = now > lastNow ? Math.abs(off - lastOff) / (now - lastNow) : 0;
       lastOff = off; lastNow = now;
       const tf = `translate3d(0,${(-off).toFixed(2)}px,0)`; tlItems.forEach(li => { li.style.transform = tf; });
