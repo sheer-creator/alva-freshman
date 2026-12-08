@@ -534,26 +534,9 @@ function renderLanding(api) {
       return { h: li.offsetHeight, top: centred(1), rows, bottoms }; });
     tlShow(0); const y1 = Math.min(...geo.map(x => x.top)), y0 = y1; place(y0, 0);   // 12-04: one top for the whole step (centred for the tallest update)
     if (api.reduced()) return settle(0);
-    // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
-    // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
-    const S0 = .78, D0 = 120 + entryLag, DY = 420, PERSP = 'perspective(900px)';   // entryLag: after the Leaderboard has started to leave (loop)
-    // 12-01: the entry runs on the layer around the card, not on the card itself (see place()).
-    const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
-    n1.animate([
-      { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
-      { opacity: 1, offset: .35 },
-      { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
-    ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
-    await sleep(650 + entryLag); if (!valid(t)) return;
-    // The return opens under the author row and its line starts at once.
-    retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
-    retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
-    tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
-    // 12-04 (5): one run, one speed (MS per data point), no stops. The moment the line reaches an update's node,
-    // the node pops (grows with a halo) and that update comes in on top of the card, pushing the old one down and out.
-    // 12-04 (6): the line runs to the very end of step 1 (no stop at the end either): its speed is set so the run
-    // fills the step. Each update's height and centred card top are measured once up front, so an update coming
-    // in does no layout work mid-run (that could cost a frame and read as the line stopping).
+    // 12-08 (6): "起速还是有顿挫感" — all of the list's setup (unhiding the five updates, their layers, the fade strip, a
+    // forced layout) used to run in the very frame the list set off (a ~45ms frame). It now runs here, before the card
+    // comes in; the first moving frame only moves.
     const POP = 560;
     // 12-04 (33): "把整个updates当成一个列表，只是从最下面那条锚点到最上面那条" — the updates are one list (newest on
     // top, as on the page) seen through the card's one-update window. The window starts anchored on the bottom item
@@ -614,6 +597,26 @@ function renderLanding(api) {
     if (!fadeEl) { fadeEl = document.createElement('i'); fadeEl.className = 'v4-tl-fade'; tlBox.parentElement.appendChild(fadeEl); }
     fadeEl.style.top = `${tlBox.offsetTop}px`; fadeEl.style.opacity = '0';
     let blurQ = -1;
+    // The thesis first, on its own. Far to near, in perspective: the card starts low, small, out of
+    // focus and tipped a little face-down (bottom edge away), and rises as it swings up to face the viewer.
+    const S0 = .78, D0 = 120 + entryLag, DY = 420, PERSP = 'perspective(900px)';   // entryLag: after the Leaderboard has started to leave (loop)
+    // 12-01: the entry runs on the layer around the card, not on the card itself (see place()).
+    const ox = page.offsetLeft + page.offsetWidth / 2, oy = y0 + page.offsetHeight / 2;
+    n1.animate([
+      { opacity: 0, filter: 'blur(6px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(${DY}px) ${PERSP} rotateX(-38deg) scale(${S0})` },
+      { opacity: 1, offset: .35 },
+      { opacity: 1, filter: 'blur(0px)', transformOrigin: `${ox}px ${oy}px`, transform: `translateY(0px) ${PERSP} rotateX(0deg) scale(1)` }
+    ], { duration: 1400, delay: D0, easing: SOFT_OUT, fill: 'backwards' });
+    await sleep(650 + entryLag); if (!valid(t)) return;
+    // The return opens under the author row and its line starts at once.
+    retWrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SOFT_OUT, fill: 'backwards' });
+    retWrap.firstElementChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 700, easing: SOFT_OUT, fill: 'backwards' });
+    tween(900, easeInOutSoft, k => place(y1, k), () => valid(t));
+    // 12-04 (5): one run, one speed (MS per data point), no stops. The moment the line reaches an update's node,
+    // the node pops (grows with a halo) and that update comes in on top of the card, pushing the old one down and out.
+    // 12-04 (6): the line runs to the very end of step 1 (no stop at the end either): its speed is set so the run
+    // fills the step. Each update's height and centred card top are measured once up front, so an update coming
+    // in does no layout work mid-run (that could cost a frame and read as the line stopping).
     let shownL = 0, shown = 0, popAt = -1e9, popLen = POP, lastOff = above[0], lastNow = 0, vS = 0;
     const T = RUN1;
     // 12-04 (37): "别等update和return数字完全停止再上signal" — step 2 starts while the line is still slowing (about the
