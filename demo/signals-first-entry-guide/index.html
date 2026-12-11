@@ -48,7 +48,7 @@ h1{margin:0;font-size:22px;line-height:30px;font-weight:500}
 .caret{display:inline-block;width:1.2px;height:13.2px;margin:0 -2px -2.4px .8px;background:var(--n9);animation:blink 1.06s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .typing .caret{animation:none}
-.imgslot{flex:none;height:140px;background:url(master.png) -1px -283.44px/395px auto no-repeat}
+.imgslot{flex:none;height:140px;background:url(master.png) -1px -285.45px/395px auto no-repeat}
 .rows{flex:none;position:relative;background:#fff}
 .row{height:46px;padding:12px 16px;display:flex;align-items:center;gap:4px;position:relative;cursor:pointer;background:#fff;transition:background calc(.2s*var(--k))}
 .row::before,.qp-head::before{content:"";position:absolute;left:0;right:0;top:0;border-top:.5px solid var(--l12);pointer-events:none}
@@ -57,7 +57,7 @@ h1{margin:0;font-size:22px;line-height:30px;font-weight:500}
 .ic svg,.lg svg{display:block;width:100%;height:auto}
 .sp{flex:1}
 .rv{font-size:12px;line-height:20px;color:var(--n5);white-space:nowrap}
-.toolbar{flex:none;height:48px;background:url(master.png) -1px -516.62px/395px auto no-repeat}
+.toolbar{flex:none;height:46px;background:url(master.png) -1px -518.63px/395px auto no-repeat}
 .kbzone{flex:none;height:0;position:relative}
 .phone.in .kbzone{height:290px;transition:height calc(.36s*var(--k)) var(--rise) calc(.05s*var(--k))}
 .kb{position:absolute;left:0;top:0;width:393px;height:290px;background:url(master.png) -1px -564.86px/395px auto no-repeat;cursor:pointer;transition:transform calc(.38s*var(--k)) var(--rise)}
@@ -81,7 +81,7 @@ h1{margin:0;font-size:22px;line-height:30px;font-weight:500}
 .beat.on{transform:none;opacity:1}
 .beat.post{transform:translateY(-22px);opacity:0}
 .notrans,.notrans *{transition:none!important}
-.kset{display:inline-flex;align-items:center;gap:6px;color:var(--n9)}
+.kset{display:inline-flex;align-items:center;gap:8px;color:var(--n9)}
 .kset .ic{color:inherit;transition:color calc(.2s*var(--k))}
 .kset .ic.off{color:var(--n3)}
 .beat.on .pop{animation:pop calc(.44s*var(--k)) cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc((var(--i)*.09s + .16s)*var(--k))}
@@ -135,11 +135,19 @@ h1{margin:0;font-size:22px;line-height:30px;font-weight:500}
 .ghost{display:none;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;position:relative;z-index:5;opacity:0}
 [data-kind="hint"] .ghost{display:flex}
 .gl{font-size:14px;line-height:22px;color:var(--n3);transition:opacity calc(.3s*var(--k)) ease}
+.gx{display:none;position:relative;cursor:pointer}
+.gx::after{content:"";position:absolute;inset:-9px}
+[data-keep="1"] .gstrip{display:flex;align-self:stretch}
+[data-keep="1"] .gstrip .gx{display:inline-flex;margin-left:auto}
+.gstrip.landing{background:transparent}
+.gstrip.landing>.ic{opacity:0;transition:opacity calc(.15s*var(--k)) ease}
+.web[data-keep="1"] .editor{z-index:5;clip-path:inset(-200px -20px -800px -20px)}
 .glt{transition:opacity calc(.18s*var(--k))}
 .glt.swap{opacity:0}
 .fly{position:relative;z-index:5;transform-origin:100% 50%}
 .gstrip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--br03);font-size:12px;line-height:20px;color:var(--n5)}
 .gstrip .kset,.gsum .kset,.glist .kset{gap:8px}
+.gstrip>.ic{margin-left:-4px}
 .dv{flex:none;width:0;height:12px;position:relative}
 .dv::after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:.5px solid var(--l2)}
 .seg{transition:opacity calc(.25s*var(--k)),color calc(.25s*var(--k))}
@@ -148,10 +156,11 @@ h1{margin:0;font-size:22px;line-height:30px;font-weight:500}
 .gsum{display:none;align-items:center;gap:8px}
 [data-rowval="strip"] .sig .gsum{display:inline-flex}
 [data-rowval="strip"] .sig .beat .sum{display:none}
-.glist{display:none;flex-direction:column;padding:4px 12px;border-radius:8px;background:var(--br03);font-size:12px;line-height:20px;color:var(--n7)}
-[data-mode="4"] .glist{display:inline-flex}
+.glist{display:none;align-items:center;gap:4px;padding:8px 12px;border-radius:8px;background:var(--br03);font-size:12px;line-height:20px;color:var(--n7)}
+.glr{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+[data-mode="4"] .glist{display:flex;align-self:stretch}
 [data-mode="4"] .gstrip{display:none}
-.gli{display:flex;align-items:center;gap:4px;height:26px}
+.gli{display:flex;align-items:center;gap:4px;height:20px}
 .gli .gk{color:var(--n5)}
 .gli .sp{min-width:16px}
 .ghost.gone .gl{opacity:0}
@@ -167,7 +176,6 @@ h1{margin:0;font-size:22px;line-height:30px;font-weight:500}
 .w-card>.sig::before,.w-card .qp-head::before{display:none}
 .web[data-kind="peek"] .sig{display:none}
 .web .qp{overflow:hidden;height:46px;transition:height calc(.46s*var(--k)) var(--ease)}
-.web .qp.open{height:242px}
 .w-note{display:none;position:absolute;left:260px;top:556px;font-size:13px;line-height:21px;color:var(--n5)}
 .web[data-kind="sheetpeek"] .w-note{display:block}
 .dlg{position:absolute;left:456px;top:40px;width:600px;height:780px;border-radius:12px;background:#fff;overflow-y:auto;opacity:0;transform:translateY(10px) scale(.985);transition:opacity calc(.22s*var(--k)),transform calc(.3s*var(--k)) var(--ease);cursor:pointer}
@@ -181,42 +189,51 @@ body:not(.plat-web) .web-only{display:none!important}
 .web[data-kind="expand"] .sig{display:none}
 .qp .gsum{display:inline-flex}
 .qp.open .gsum{display:none}
-/* 5 在 Web 上的排法：左边一列是三组的名字，右边是对应的控件 */
+/* 5 在 Web 上：Signals 这一行下面展开一条浅色轻提示（文案、按钮、× 同 App 的原位轻提示，另带现在的摘要）。两种排版，内容一样 */
 .qp-head .gsum{font-size:12px;line-height:20px;color:var(--n5)}
-.web .qp.open{height:198px}
-.web .qp-body{padding:0 16px 16px;gap:8px}
-.frow{display:flex;align-items:center;gap:12px}
-.fl{flex:none;width:116px;font-size:12px;line-height:20px;color:var(--n5);white-space:nowrap}
-.web .chips,.web .tcards{flex:1;min-width:0}
-.web .chip{flex-direction:row;justify-content:flex-start;height:40px;padding:0 12px;gap:8px;font-size:12px;line-height:20px;color:var(--n5)}
-.web .chip .ic{color:var(--n3)}
-.web .chip.on{color:var(--n9)}
-.web .chip.on .ic{color:var(--n9)}
-.web .tcard{flex-direction:row;justify-content:center;height:40px;padding:0 12px;gap:8px;font-size:12px;line-height:20px}
-.web .tcard .glyph{width:36px;height:21px}
-.web .src{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:8px;background:var(--br03)}
-.web .src .lg{--ring:#f7f7f7}
-/* 4 在 Web 上：三组并排成三张小卡 */
-.web[data-mode="4"] .glist{display:flex;flex-direction:row;align-self:stretch;gap:8px;padding:0;background:none}
-.web .gli{flex:1;flex-direction:column;align-items:flex-start;gap:6px;height:auto;padding:10px 12px;border-radius:8px;background:var(--br03);position:relative}
-.web .gli .sp{display:none}
-.web .gli>.ic:last-child{position:absolute;right:12px;top:14px}
-.efoot .kset{gap:8px}
-/* 6 · 编辑框底部一条设置带 */
-.efoot{display:none;position:absolute;left:261px;top:344px;width:690px;height:43px;padding:0 16px;align-items:center;gap:24px;border-radius:0 0 7px 7px;background:#fff;font-size:12px;line-height:20px;color:var(--n5);cursor:pointer;overflow:hidden;opacity:0;transition:opacity calc(.3s*var(--k)) ease,height calc(.3s*var(--k)) var(--ease),top calc(.3s*var(--k)) var(--ease)}
-.efoot::before{content:"";position:absolute;left:0;right:0;top:0;border-top:.5px solid var(--l12)}
-.web[data-kind="foot"] .efoot{display:flex}
-.web[data-kind="foot"].in .efoot{opacity:1;transition-delay:calc(.25s*var(--k)),0s,0s}
-.web[data-kind="foot"] .efoot.gone{height:0;top:387px;opacity:0;transition-delay:0s}
-.efoot .seg2{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.efoot .seg2 b{font-weight:400;color:var(--n7)}
-.efoot .more{display:inline-flex;align-items:center;gap:4px;margin-left:auto;white-space:nowrap}
-/* ---------- 7 · 原位轻提示 / 8 · 锚点气泡（只有 App；稿：Thesis-MVP 20231:299058） ---------- */
+.qp .dft{display:none}
+.web .qp-body{display:none;padding:0 16px 12px}
+.web[data-kind="expand"] .qp.open .all{display:none}
+.web[data-kind="expand"] .qp.open .dft{display:inline}
+.qcard{position:relative;padding:12px;border-radius:6px;background:var(--m110)}
+.qc-l{min-width:0;display:flex;flex-direction:column}
+.qcard .tip-t,.qcard .tip-d{display:block}
+.qc-sum{flex:none;display:inline-flex;align-items:center;gap:8px;height:20px;font-size:12px;line-height:20px;color:var(--n5);white-space:nowrap}
+.qcard .kset{gap:8px}
+.qcard .lg{--ring:#edf6f6}
+.qc-x{flex:none;position:relative;color:var(--n9);cursor:pointer}
+.qc-x::after{content:"";position:absolute;inset:-9px}
+/* A：一行排完——左边两行字，右边依次是摘要、按钮、× */
+.web[data-mode="5A"] .qp.open{height:124px}
+.web[data-mode="5A"] .qp-body.vT1{display:block}
+.vT1 .qcard{display:flex;align-items:center;gap:16px}
+.vT1 .qc-l{flex:1}
+.vT1 .qc-x{margin-left:-4px}
+/* B：和 App 的卡片同一个上下结构——标题、说明、按钮，× 在右上；摘要放在按钮那一行的右端 */
+.web[data-mode="5B"] .qp.open{height:164px}
+.web[data-mode="5B"] .qp-body.vT2{display:block}
+.vT2 .qc-x,.vT3 .qc-x{position:absolute;right:12px;top:16px}
+.vT2 .qc-row,.vT3 .qc-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+/* C：上下结构同 B，但灰色说明换成方案 4 的那一行（三组的名字 + 现在的取值），所以不再另放摘要 */
+.web[data-mode="5C"] .qp.open{height:164px}
+.web[data-mode="5C"] .qp-body.vT3{display:block}
+.qc-groups{display:flex;align-items:center;gap:24px;height:20px;font-size:12px;line-height:20px;color:var(--n5);white-space:nowrap}
+.qc-groups .seg2{display:inline-flex;align-items:center;gap:8px}
+.qc-groups .seg2 b{font-weight:400;color:var(--n7)}
+/* 4 在 Web 上：三组设置排成一行，放在设置卡里 Signals 这一行下面；和这一行是同一个入口，不单独带箭头 */
+.sigsub{display:none;height:32px;margin-top:-4px;padding:0 16px 12px;align-items:center;gap:24px;font-size:12px;line-height:20px;color:var(--n5);cursor:pointer;overflow:hidden;opacity:0;transition:opacity calc(.3s*var(--k)) ease,height calc(.3s*var(--k)) var(--ease),margin calc(.3s*var(--k)) var(--ease),padding calc(.3s*var(--k)) var(--ease)}
+.web[data-kind="sub"] .sigsub{display:flex}
+.web[data-kind="sub"].in .sigsub{opacity:1;transition-delay:calc(.25s*var(--k)),0s,0s,0s}
+.web[data-kind="sub"] .sigsub.gone{height:0;margin-top:0;padding-bottom:0;opacity:0;transition-delay:0s}
+.sigsub .seg2{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.sigsub .seg2 b{font-weight:400;color:var(--n7)}
+.sigsub .kset{gap:8px}
+/* ---------- 5 · 原位轻提示 / 6 · 锚点气泡（只有 App；稿：Thesis-MVP「App」分区 20448:370596 的 A3 / A4） ---------- */
 body.plat-web .app-only{display:none!important}
-.guide{display:none;height:110px;padding:0 16px 12px;overflow:hidden;background:#fff;transition:height calc(.34s*var(--k)) var(--ease),padding calc(.34s*var(--k)) var(--ease),opacity calc(.18s*var(--k)) ease}
+.guide{display:none;height:112px;padding:0 16px 12px;overflow:hidden;background:#fff;transition:height calc(.34s*var(--k)) var(--ease),padding calc(.34s*var(--k)) var(--ease),opacity calc(.18s*var(--k)) ease}
 [data-kind="inline"] .guide{display:block}
 .guide.gone{height:0;padding-bottom:0;opacity:0}
-.tipcard{height:98px;padding:12px;border-radius:6px;background:var(--m110);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.tipcard{height:100px;padding:12px;border-radius:6px;background:var(--m110);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .tip-tx{align-self:stretch;display:flex;flex-direction:column}
 .tip-h{display:flex;align-items:center;gap:4px}
 .tip-t{flex:1;min-width:0;font-size:14px;line-height:22px;font-weight:500;color:var(--n9)}
@@ -225,7 +242,7 @@ body.plat-web .app-only{display:none!important}
 .tip-d{font-size:12px;line-height:20px;color:var(--n7)}
 .tip-btn{flex:none;height:28px;padding:4px 12px;border-radius:4px;background:var(--m1);color:#fff;font-size:12px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}
 [data-kind="inline"] .editor{overflow:hidden}
-.bubble{display:none;position:absolute;right:13px;bottom:84px;width:332px;z-index:6;flex-direction:column;align-items:flex-end;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity calc(.2s*var(--k)) ease,transform calc(.28s*var(--k)) var(--ease)}
+.bubble{display:none;position:absolute;right:16px;bottom:82px;width:292px;z-index:6;flex-direction:column;align-items:flex-end;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity calc(.2s*var(--k)) ease,transform calc(.28s*var(--k)) var(--ease)}
 [data-kind="bubble"] .bubble{display:flex}
 .bubble.show{opacity:1;transform:none;pointer-events:auto}
 .bub-body{align-self:stretch;padding:12px;border-radius:6px;background:#000;display:flex;flex-direction:column;gap:2px}
@@ -283,18 +300,12 @@ body.plat-web .app-only{display:none!important}
         <button data-mode="1">1<b> · 这一行自己演示</b></button>
         <button data-mode="2">2<b> · 正文里的提示</b></button>
         <button data-mode="3">3<b> · 正文提示轮流点亮三组</b></button>
-        <button data-mode="4">4<b> · 正文里列出三组设置</b></button>
-        <button data-mode="5" class="web-only">5<b> · Signals 这一行直接摊开</b></button>
-        <button data-mode="6" class="web-only">6<b> · 编辑框底部一条设置带</b></button>
-        <button data-mode="7" class="app-only">7<b> · 原位轻提示</b></button>
-        <button data-mode="8" class="app-only">8<b> · 锚点气泡</b></button>
-      </div>
-      <div class="control-group" id="gKinds">
-        <p class="control-label">四类信号 · 点一下取消或选中</p>
-        <button data-k="0">Fundamentals</button>
-        <button data-k="1">Macro</button>
-        <button data-k="2">Technicals</button>
-        <button data-k="3">Commentary</button>
+        <button data-mode="4">4<b> · 列出三组设置</b></button>
+        <button data-mode="5A" class="web-only">5A<b> · 轻提示 · 一行排完</b></button>
+        <button data-mode="5B" class="web-only">5B<b> · 轻提示 · 上下排</b></button>
+        <button data-mode="5C" class="web-only">5C<b> · 轻提示 · 说明换成三组设置</b></button>
+        <button data-mode="5" class="app-only">5<b> · 原位轻提示</b></button>
+        <button data-mode="6" class="app-only">6<b> · 锚点气泡</b></button>
       </div>
       <div class="control-group g-platform" id="gPlat">
         <p class="control-label">平台</p>
@@ -324,33 +335,39 @@ const HINT = 'Choose which signals readers of this thesis see.';       // 线上
 const GROUPS = ['What to track','How much to show','Where to look'];   // 设置浮层里三组的标题原文
 // 界面上的编号 → 做法。x3（设置浮层先探头）用户先排除，界面上没有入口
 const MODES = {
-  '1':  {kind:'ticker'},
-  '2':  {kind:'hint', stand:'Default'},
-  '3':  {kind:'hint', tour:true, stand:'Default'},
-  '4':  {kind:'hint', stand:'Default'},
-  '5':  {kind:'expand', web:true},
-  '6':  {kind:'foot', web:true, stand:'Default'},
+  '1':  {kind:'ticker', stand:'Default'},
+  '2':  {kind:'hint', stand:'Default', keep:true},
+  '3':  {kind:'hint', tour:true, stand:'Default', keep:true},
+  '4':  {kind:'hint', webKind:'sub', stand:'Default'},
+  '5A': {kind:'expand', web:true, tip:true},
+  '5B': {kind:'expand', web:true, tip:true},
+  '5C': {kind:'expand', web:true, tip:true},
   'x3': {kind:'sheetpeek'}
 };
 const CAPS = {
   '1': 'Signals 这一行自己把里面的三组设置轮播一遍：盯什么、看多少、去哪看，播完回到原来的摘要。开始打字就停。',
-  '2': '占位字第二行是 Signals 的说明，下面跟着一条摘要，两样是一块：进来后一起从 Signals 这一行升到光标下面，边升边渐入。首次时这一行右边写 Default，和上面不重复。打第一个字，摘要落回这一行，变成它以后一直显示的图标 + 文字。',
-  '3': '说明和摘要一起升上来之后，说明那一行轮流换成三组设置的名字，摘要里对应的那一段跟着亮起来。开始打字就停，摘要落回这一行。',
-  '4': '说明下面是一张小卡，把里面三组设置一行一行列出来，每行都能点；说明和小卡是一块，一起从 Signals 这一行升上来。打第一个字，小卡收进这一行。',
-  '5': '只在 Web。设置卡里的 Signals 这一行进入后自己展开成三行：What to track、How much to show、Where to look，点一下就生效；点标题那一行可以收起，收起后右边是图标 + 文字。完整设置从右上角的 Signal settings 进。',
-  '6': '只在 Web。编辑框底边多一条设置带，把三组设置和现在的取值排成一行，打字时一直在，整条可点。看过一次设置后它收起，Signals 这一行换成图标 + 文字。'
+  '2': '占位字第二行是 Signals 的说明，下面跟着一条摘要，两样是一块：进来后一起从 Signals 这一行升到光标下面。'
+     + '这一行右边先写 Default。打字时这一块不收，跟着正文往下排；点灰条右端的 × 才收起，摘要落回这一行，变成图标 + 文字。',
+  '3': '说明和摘要一起升上来之后，说明那一行轮流换成三组设置的名字，摘要里对应的那一段跟着亮起来。开始打字轮播就停，这一块留着、跟着正文往下排；点灰条右端的 × 才收起，摘要落回这一行。',
+  '4': '说明下面是一张小卡，把里面三组设置和现在的取值一行一行列出来，不带箭头，整张卡点了打开设置。'
+     + '说明和小卡是一块，一起从 Signals 这一行升上来。打第一个字，小卡收进这一行。',
+  '5A': 'Signals 这一行下面展开一条浅色轻提示，文案和按钮同 App 的方案 5，另带现在的摘要。排版 A：一行排完，左边两行字，右边依次是摘要、按钮、×。'
+     + '按钮和 Signals 这一行进设置；提示一直在，点 × 才收起。',
+  '5B': '内容同 5A。排版 B：和 App 的卡片同一个上下结构——标题、说明、按钮，× 在右上；摘要放在按钮那一行的右端。',
+  '5C': '上下结构同 5B，但那句灰色说明不要了，换成方案 4 的那一行：三组的名字和现在的取值。取值已经在这一行里，所以不再另放摘要。'
 };
 // 同一个方案在 Web 上排法不同时，说明文字单独写
 const CAPS_WEB = {
-  '4': '说明下面把三组设置并排成三张小卡，每张都能点；说明和小卡是一块，一起从 Signals 这一行升上来。打第一个字，小卡收进这一行。'
+  '4': 'Web 上不放进正文：三组设置和现在的取值排成一行，放在设置卡里 Signals 这一行的下面，和这一行是同一个入口，不单独带箭头。'
+     + '打字时一直在；看过一次设置后它收起，Signals 这一行换成图标 + 文字。'
 };
 const LEDE = {
   app: '进来时键盘已经弹起。每个方向都按这个状态设计，引导结束后页面和现在一样。',
-  web: 'Web 没有键盘区：编辑框大，设置卡下面是空的，右侧常驻 Alva 对话。1–4 和 App 同一套做法，5、6 是 Web 专属。'
+  web: 'Web 没有键盘区：编辑框大，设置卡下面是空的，右侧常驻 Alva 对话。1–3 和 App 同一套做法，4 放在 Signals 行下面，5A–5C 是 App 方案 5 在 Web 上的三种排法。'
 };
 const S = {mode:'2', plat:'app', slow:1, typed:0, run:0, kinds:[1,1,1,1], level:2, touched:false, scale:1, lifted:false};
 const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
-const M = () => MODES[S.mode];
+const M = () => { const m = MODES[S.mode]; return S.plat === 'web' && m.webKind ? Object.assign({}, m, {kind: m.webKind}) : m; };   // 同一个编号在 Web 上做法不同时用 webKind
 const ic = (n, s, extra='') => `<i class="ic${extra?' '+extra:''}"${s?` style="--s:${s}px"`:''}>${ICONS[n]}</i>`;
 const lg = (t, cls='', st='') => `<span class="lg lg-${t}${cls?' '+cls:''}"${st?` style="${st}"`:''}>${ICONS['l'+t]}</span>`;
 function glyph(w, anim){
@@ -362,14 +379,14 @@ function glyph(w, anim){
 const kset = (size, pop, cls='') => `<span class="kset${cls?' '+cls:''}">${KINDS.map((k,i)=>`<i class="ic${pop?' pop':''}" data-k="${i}" style="--s:${size}px;--i:${i}">${ICONS[k[1]]}</i>`).join('')}</span>`;
 const stack16 = (cls='') => `<span class="stack${cls?' '+cls:''}" style="--s:16px;--o:-6px">${lg('x')}${lg('s')}${lg('g')}</span>`;
 // 图标 + 文字的摘要：四类图标 | 档位 | 来源
-const sumInner = seg => `${kset(14,false,seg?'seg s1':'')}<i class="dv"></i><span class="${seg?'seg s2 ':''}lv">All importance</span><i class="dv"></i>${stack16(seg?'seg s3':'')}`;
+const sumInner = seg => `${kset(14,false,seg?'seg s1':'')}<i class="dv"></i><span class="${seg?'seg s2 ':''}lv">Everything</span><i class="dv"></i>${stack16(seg?'seg s3':'')}`;
 const sigHTML = () => `
   <div class="row sig"><span class="rt">Signals</span>${ic('explain')}<span class="sp"></span>
     <div class="val">
       <div class="beat on"><span class="sum"></span><span class="gsum">${sumInner(false)}</span></div>
       <div class="beat">${kset(16,true)}<span>What to track</span></div>
       <div class="beat">${glyph(36,true)}<span>How much to show</span></div>
-      <div class="beat"><span class="stack" style="--s:18px">${['x','s','g'].map((t,i)=>lg(t,'pop','--i:'+i)).join('')}</span><span>Where to look</span></div>
+      <div class="beat"><span class="stack" style="--s:16px;--o:-6px">${['x','s','g'].map((t,i)=>lg(t,'pop','--i:'+i)).join('')}</span><span>Where to look</span></div>
     </div>${ic('arrow',12)}</div>`;
 const tradeHTML = () => `<div class="row trade"><span class="rt">Trade mode</span>${ic('explain')}<span class="sp"></span><span class="rv">Manual</span>${ic('arrow',12)}</div>`;
 const qpHTML = () => `
@@ -380,21 +397,35 @@ const qpHTML = () => `
       <div class="src"><span class="stack">${lg('x')}${lg('s')}${lg('g')}</span><span class="t">Add your own sources</span>${ic('arrow',12)}</div>
     </div></div>`;
 // Web 上 Signals 这一行展开后的样子：三组各占一行，名字在左、控件在右
+// 轻提示里的四样东西（文案和按钮同 App 的原位轻提示），两种排版共用
+const TIP_T = '<span class="tip-t">Make signals yours</span>', TIP_D = '<span class="tip-d">Choose types, importance and sources.</span>',
+      TIP_B = '<span class="tip-btn">Customize signals</span>', TIP_X = `<i class="ic qc-x">${ICONS.close}</i>`;
 const qpWebHTML = () => `
-  <div class="qp"><div class="qp-head"><span class="rt">Signals</span>${ic('explain')}<span class="sp"></span><span class="gsum">${sumInner(false)}</span><span class="rv all">Signal settings</span>${ic('arrow',12,'go')}</div>
-    <div class="qp-body">
-      <div class="frow"><span class="fl">${GROUPS[0]}</span><div class="chips">${KINDS.map((k,i)=>`<div class="chip on" data-kind="${i}">${ic(k[1],16)}<span>${k[0]}</span></div>`).join('')}</div></div>
-      <div class="frow"><span class="fl">${GROUPS[1]}</span><div class="tcards">${LEVELS.map((l,i)=>`<div class="tcard" data-level="${i}">${glyph([8,22,36][i])}<span>${l}</span></div>`).join('')}</div></div>
-      <div class="frow"><span class="fl">${GROUPS[2]}</span><div class="src"><span class="stack">${lg('x')}${lg('s')}${lg('g')}</span><span class="t">Add your own sources</span>${ic('arrow',12)}</div></div>
-    </div></div>`;
+  <div class="qp"><div class="qp-head"><span class="rt">Signals</span>${ic('explain')}<span class="sp"></span><span class="gsum">${sumInner(false)}</span><span class="rv all">Signal settings</span><span class="rv dft">Default</span>${ic('arrow',12,'go')}</div>
+    <div class="qp-body vT1"><div class="qcard">
+      <div class="qc-l">${TIP_T}${TIP_D}</div>
+      <span class="qc-sum">${sumInner(false)}</span>
+      ${TIP_B}${TIP_X}
+    </div></div>
+    <div class="qp-body vT2"><div class="qcard">
+      ${TIP_T}${TIP_D}
+      <div class="qc-row">${TIP_B}<span class="qc-sum">${sumInner(false)}</span></div>
+      ${TIP_X}
+    </div></div>
+    <div class="qp-body vT3"><div class="qcard">
+      ${TIP_T}
+      <div class="qc-groups"><span class="seg2">${GROUPS[0]}${kset(14,false)}</span><span class="seg2">${GROUPS[1]}<b class="lv">Everything</b></span><span class="seg2">${GROUPS[2]}${stack16()}</span></div>
+      <div class="qc-row">${TIP_B}</div>
+      ${TIP_X}
+    </div></div></div>`;
 const ghostHTML = () => `
   <div class="ghost"><span class="gl"><span class="glt">${HINT}</span></span>
-    <span class="gstrip fly">${sumInner(true)}${ic('arrow',12)}</span>
-    <span class="glist fly">
-      <span class="gli"><span class="gk">${GROUPS[0]}</span><span class="sp"></span>${kset(14,false)}${ic('arrow',12)}</span>
-      <span class="gli"><span class="gk">${GROUPS[1]}</span><span class="sp"></span><span class="lv">All importance</span>${ic('arrow',12)}</span>
-      <span class="gli"><span class="gk">${GROUPS[2]}</span><span class="sp"></span>${stack16()}${ic('arrow',12)}</span>
-    </span></div>`;
+    <span class="gstrip fly">${sumInner(true)}${ic('arrow',12)}${tipClose('gx', true)}</span>
+    <span class="glist fly"><span class="glr">
+      <span class="gli"><span class="gk">${GROUPS[0]}</span><span class="sp"></span>${kset(14,false)}</span>
+      <span class="gli"><span class="gk">${GROUPS[1]}</span><span class="sp"></span><span class="lv">Everything</span></span>
+      <span class="gli"><span class="gk">${GROUPS[2]}</span><span class="sp"></span>${stack16()}</span>
+    </span></span></div>`;
 const editorHTML = () => `<div class="editor"><div class="text"><span class="typed"></span><i class="caret"></i><span class="ph">What is your thesis and why?</span></div>${ghostHTML()}</div>`;
 
 $('#phone').innerHTML = `
@@ -413,38 +444,35 @@ $('#web').innerHTML = `
     <div class="w-phc"></div>
     ${editorHTML()}
     <div class="w-cc"></div>
-    <div class="w-card">${qpWebHTML()}${sigHTML()}${tradeHTML()}</div>
-    <div class="efoot">
-      <span class="seg2">${GROUPS[0]}${kset(14,false)}</span>
-      <span class="seg2">${GROUPS[1]}<b class="lv">All importance</b></span>
-      <span class="seg2">${GROUPS[2]}${stack16()}</span>
-      <span class="more">Signal settings${ic('arrow',12)}</span>
-    </div>
+    <div class="w-card">${qpWebHTML()}${sigHTML()}
+      <div class="sigsub"><span class="seg2">${GROUPS[0]}${kset(14,false)}</span><span class="seg2">${GROUPS[1]}<b class="lv">Everything</b></span><span class="seg2">${GROUPS[2]}${stack16()}</span></div>
+    ${tradeHTML()}</div>
     <div class="w-note">这个方向用的是键盘区，Web 没有键盘区，不适用。</div>
   </div>
   <div class="layer"><div class="mask"></div><div class="dlg"><i></i></div></div>`;
 
-const handles = root => ({root, sig:$('.sig',root), val:$('.sig .val',root), beats:$$('.sig .beat',root), qp:$('.qp',root), ghost:$('.ghost',root), typed:$('.typed',root), ph:$('.ph',root), layer:$('.layer',root), efoot:$('.efoot',root)});
+const handles = root => ({root, sig:$('.sig',root), val:$('.sig .val',root), beats:$$('.sig .beat',root), qp:$('.qp',root), ghost:$('.ghost',root), typed:$('.typed',root), ph:$('.ph',root), layer:$('.layer',root)});
 const HP = handles($('#phone')), HW = handles($('#web'));
 const R = () => S.plat === 'app' ? HP : HW;
 const flyEl = r => $(S.mode === '4' ? '.glist' : '.gstrip', r.ghost);   // 会升起 / 落回的那一块
 
-// ---------- 7 · 原位轻提示 / 8 · 锚点气泡（只有 App；稿：Thesis-MVP 20231:299058） ----------
-Object.assign(MODES, {'7': {kind:'inline', app:true}, '8': {kind:'bubble', app:true}});
+// ---------- 5 · 原位轻提示 / 6 · 锚点气泡（只有 App；稿：Thesis-MVP「App」分区 20448:370596 的 A3 / A4） ----------
+Object.assign(MODES, {'5': {kind:'inline', app:true, stand:'Default', row:'strip'}, '6': {kind:'bubble', app:true, stand:'Default', row:'strip'}});
 Object.assign(CAPS, {
-  '7': '只在 App。Signals 这一行下面多一张浅色小卡：一句标题、一句说明、一个 Customize signals 按钮，进来时就在。'
-     + '点按钮或点这一行会打开设置，看过一次小卡就收掉；点 × 直接收掉。打字时小卡不动，收掉后正文区回到原来的高度。',
-  '8': '只在 App。进来后一个深色气泡出现在 Signals 这一行上方，小三角指着右边的取值，页面本身不挪位置。'
-     + '点按钮或点这一行会打开设置，看过一次气泡就消失；点 × 直接消失。打字时气泡不动。'
+  '5': 'Signals 这一行下面多一张浅色小卡：一句标题、一句说明、一个 Customize signals 按钮，进来时就在。'
+     + '这一行右边直接是图标 + 文字的摘要。'
+     + '点按钮或点这一行会打开设置；小卡一直在，打字、看过设置都不收，点 × 才收掉，收掉后正文区回到原来的高度。'
+     + 'Web 上是 5A–5C 三种排法。',
+  '6': '只在 App。进来后一个深色气泡出现在 Signals 这一行上方，小三角指着右边的摘要，页面本身不挪位置。'
+     + '点按钮或点这一行会打开设置；气泡一直在，打字、看过设置都不消失，点 × 才消失。'
 });
-function tipClose(cls){ return `<i class="ic tip-x${cls ? ' ' + cls : ''}"><svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.9517 2.55271C11.0884 2.41602 11.3099 2.41602 11.4466 2.55271C11.5831 2.6894 11.5832 2.911 11.4466 3.04763L7.49406 7.00018L11.4466 10.9527C11.5831 11.0894 11.5832 11.311 11.4466 11.4476C11.31 11.5842 11.0883 11.5841 10.9517 11.4476L6.99914 7.4951L3.04659 11.4476C2.90995 11.5842 2.68832 11.5841 2.55167 11.4476C2.41503 11.311 2.41511 11.0894 2.55167 10.9527L6.50421 7.00018L2.55167 3.04763C2.41503 2.91099 2.41511 2.6894 2.55167 2.55271C2.68835 2.41602 2.90991 2.41602 3.04659 2.55271L6.99914 6.50525L10.9517 2.55271Z" fill="currentColor"/></svg></i>`; }   // close-l1，从稿上导出
+function tipClose(cls, bare){ return `<i class="ic${bare ? '' : ' tip-x'}${cls ? ' ' + cls : ''}"><svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.9517 2.55271C11.0884 2.41602 11.3099 2.41602 11.4466 2.55271C11.5831 2.6894 11.5832 2.911 11.4466 3.04763L7.49406 7.00018L11.4466 10.9527C11.5831 11.0894 11.5832 11.311 11.4466 11.4476C11.31 11.5842 11.0883 11.5841 10.9517 11.4476L6.99914 7.4951L3.04659 11.4476C2.90995 11.5842 2.68832 11.5841 2.55167 11.4476C2.41503 11.311 2.41511 11.0894 2.55167 10.9527L6.50421 7.00018L2.55167 3.04763C2.41503 2.91099 2.41511 2.6894 2.55167 2.55271C2.68835 2.41602 2.90991 2.41602 3.04659 2.55271L6.99914 6.50525L10.9517 2.55271Z" fill="currentColor"/></svg></i>`; }   // close-l1，从稿上导出
 function guideHTML(){ return `<div class="guide"><div class="tipcard"><div class="tip-tx"><div class="tip-h"><span class="tip-t">Make signals yours</span>${tipClose('')}</div><span class="tip-d">Choose types, importance and sources.</span></div><span class="tip-btn">Customize signals</span></div></div>`; }
 function bubbleHTML(){ return `<div class="bubble"><div class="bub-body"><div class="bub-h"><span class="bub-t">Make signals yours</span>${tipClose('bub-x')}</div><span class="bub-d">Choose types, importance and sources.</span><div class="bub-a"><span class="tip-btn">Customize signals</span></div></div><i class="bub-tip"></i></div>`; }
 function tipEls(){ return {guide: $('.guide', HP.root), bubble: $('.bubble', HP.root)}; }
 function resetTips(){ const t = tipEls(); t.guide.classList.remove('gone'); t.bubble.classList.remove('show'); t.bubble.dataset.done = ''; }
 function showBubble(){ const b = tipEls().bubble; if (M().kind === 'bubble' && !b.dataset.done) b.classList.add('show'); }
 function closeTip(){ const t = tipEls(); t.guide.classList.add('gone'); t.bubble.classList.remove('show'); t.bubble.dataset.done = '1'; }
-function tipSeen(){ later(closeTip, 320); }   // 打开过一次设置：等浮层盖住之后把提示收掉
 function keepCaret(r){ const ed = $('.editor', r.root); if (ed) ed.scrollTop = r.root.dataset.kind === 'inline' ? ed.scrollHeight : 0; }   // 小卡在时正文区只有两行高，光标那一行要看得见
 
 let timers = [], autoT = 0, typingT = 0;
@@ -454,14 +482,14 @@ const cancelGuide = () => { timers.forEach(clearTimeout); timers = []; };
 function summary(){
   const n = S.kinds.filter(Boolean).length;
   const k = n === 4 ? 'All kinds' : n <= 2 ? KINDS.filter((_,i)=>S.kinds[i]).map(x=>x[0]).join(', ') : n + ' kinds';
-  return k + ' · ' + ['Must-know','Good to know','All importance'][S.level];
+  return k + ' · ' + LEVELS[S.level];
 }
 const rowText = () => M().stand || summary();   // Signals 行右边的文字（首次进入时）
 function renderSettings(){
   const r = R();
   $$('.chip', r.root).forEach((c,i) => c.classList.toggle('on', !!S.kinds[i]));
   $$('.tcard', r.root).forEach((c,i) => c.classList.toggle('on', i === S.level));
-  $$('.lv', r.root).forEach(e => e.textContent = ['Must-know','Good to know','All importance'][S.level]);
+  $$('.lv', r.root).forEach(e => e.textContent = LEVELS[S.level]);   // 档位名字按最新稿：Must-know / Good to know / Everything
   $$('.sig .sum', r.root).forEach(s => s.textContent = rowText());
   $$('.kset .ic', r.root).forEach(el => el.classList.toggle('off', !S.kinds[+el.dataset.k]));   // 图标颜色 = 选中状态
 }
@@ -486,17 +514,18 @@ function closeSheet(){
   const r = R();
   if (!r.layer.classList.contains('open')) return;
   r.layer.classList.remove('open');
-  // Web 专属的 6：看过一次设置后，设置带收起，Signals 这一行换成图标 + 文字
+  // Web 上的 4：看过一次设置后，下面那一行收起，Signals 这一行换成图标 + 文字
   const k = M().kind;
-  if (k === 'foot' && r.root.dataset.rowval !== 'strip'){
-    if (r.efoot) r.efoot.classList.add('gone');
+  if (k === 'sub' && r.root.dataset.rowval !== 'strip'){
+    $('.sigsub', r.root).classList.add('gone');
     r.root.dataset.rowval = 'strip'; flashRow(r);
   }
 }
 function ghostTarget(r, el){     // 上面那一块在 Signals 这一行里的落点
   const ed = el.offsetParent.getBoundingClientRect(), b = r.val.getBoundingClientRect(), sc = S.scale, card = el.classList.contains('glist');
-  const right = ed.left + (el.offsetLeft + el.offsetWidth) * sc, cy = ed.top + (el.offsetTop + el.offsetHeight / 2) * sc;
-  const dx = (b.right - right) / sc + (card ? 0 : 32), dy = ((b.top + b.height / 2) - cy) / sc;
+  const st = card ? null : $('.stack', el), inner = st ? st.offsetLeft + st.offsetWidth : el.offsetWidth;   // 摘要的右端对准这一行取值的右端
+  const right = ed.left + (el.offsetLeft + inner) * sc, cy = ed.top + (el.offsetTop + el.offsetHeight / 2) * sc;
+  const dx = (b.right - right) / sc, dy = ((b.top + b.height / 2) - cy) / sc;
   return `translate(${dx}px,${dy}px) scale(${card ? .45 : 1})`;
 }
 function flashRow(r){ r.val.classList.remove('flash'); void r.val.offsetWidth; r.val.classList.add('flash'); }
@@ -504,7 +533,8 @@ function liftGhost(){            // 说明 + 摘要是一块：一起从 Signals
   const r = R(), g = r.ghost, el = flyEl(r), sc = S.scale;
   g.style.transition = 'none'; g.style.transform = 'none';
   const a = el.getBoundingClientRect(), b = r.val.getBoundingClientRect(), card = el.classList.contains('glist');
-  const dx = (b.right - a.right) / sc + (card ? 0 : 32), dy = ((b.top + b.height / 2) - (a.top + a.height / 2)) / sc;
+  const st = card ? null : $('.stack', el), ax = st ? st.getBoundingClientRect().right : a.right;   // 摘要的右端对准这一行取值的右端
+  const dx = (b.right - ax) / sc, dy = ((b.top + b.height / 2) - (a.top + a.height / 2)) / sc;
   g.style.transform = `translate(${dx}px,${dy}px)`; g.style.opacity = '0';
   void g.offsetWidth;
   S.lifted = true; flashRow(r);
@@ -518,10 +548,19 @@ function landGhost(){            // 打第一个字：上面那一块落回 Sign
   g.style.transition = 'none'; g.style.transform = cur; g.style.opacity = op;
   const to = ghostTarget(r, el);
   g.classList.add('gone'); $('.gstrip', g).dataset.hl = '';
-  el.style.transition = `transform ${460*S.slow}ms cubic-bezier(.3,0,.1,1), opacity ${150*S.slow}ms ease ${230*S.slow}ms`;
+  el.style.transition = `transform ${460*S.slow}ms cubic-bezier(.3,0,.1,1), opacity ${150*S.slow}ms ease ${230*S.slow}ms, background-color ${150*S.slow}ms ease`;
+  if (M().keep) el.classList.add('landing');   // 方案 2：灰块、箭头和 × 先化掉，只让摘要落回这一行
   el.style.transform = to; el.style.opacity = '0';
-  later(() => { r.root.dataset.rowval = 'strip'; flashRow(r); }, 330);
-  later(() => { g.style.display = 'none'; }, 520);
+  const run = S.run, after = (fn, ms) => setTimeout(() => { if (run === S.run) fn(); }, ms * S.slow);   // 不走 later：紧接着打字不能把这两步取消掉
+  after(() => { r.root.dataset.rowval = 'strip'; flashRow(r); }, 330);
+  after(() => { g.style.display = 'none'; }, 520);
+}
+function closeHint(){           // 方案 2 的 ×：说明和摘要收起，摘要落回 Signals 这一行，这一行换成图标 + 文字
+  const r = R(), g = r.ghost;
+  if (g.classList.contains('gone')) return;
+  cancelGuide();
+  if (!S.lifted){ g.classList.add('gone'); g.style.display = 'none'; r.root.dataset.rowval = 'strip'; flashRow(r); }
+  else landGhost();
 }
 function tour(i){                // 方案 3：说明行轮流换成三组的名字，摘要里对应的一段亮起来
   const r = R(), g = r.ghost;
@@ -533,7 +572,6 @@ function tour(i){                // 方案 3：说明行轮流换成三组的名
 }
 function stopGuide(){            // 点了 Signals 这一行
   const k = M().kind;
-  if (k === 'inline' || k === 'bubble') tipSeen();
   if (k === 'ticker'){ cancelGuide(); showBeat(0); }
   if (k === 'sheetpeek' && S.plat === 'app'){ cancelGuide(); kbUp(); }
 }
@@ -550,7 +588,11 @@ function firstKey(){             // 打了第一个字
   if (m.kind === 'peek') openQp(false);
   if (m.kind === 'sheetpeek' && S.plat === 'app') kbUp();
   if (m.kind === 'hint'){
-    if (!S.lifted){ r.ghost.classList.add('gone'); r.ghost.style.display = 'none'; r.root.dataset.rowval = 'strip'; flashRow(r); }
+    if (m.keep){   // 正文里的提示（2、3）：打字不收，这一块跟着正文往下排，点 × 才收
+      if (!S.lifted && !r.ghost.classList.contains('gone')) liftGhost();
+      if (m.tour){ const t = $('.glt', r.ghost); t.textContent = HINT; t.classList.remove('swap'); $('.gstrip', r.ghost).dataset.hl = ''; }   // 轮播停下，说明回到原文
+    }
+    else if (!S.lifted){ r.ghost.classList.add('gone'); r.ghost.style.display = 'none'; r.root.dataset.rowval = 'strip'; flashRow(r); }
     else landGhost();
   }
 }
@@ -564,20 +606,27 @@ function type(n){
 function typeWord(){ let i = SAMPLE.indexOf(' ', S.typed + 1); if (i < 0) i = SAMPLE.length - 1; type(i + 1 - S.typed); }
 function autoType(){ clearInterval(autoT); let n = 0; autoT = setInterval(() => { type(1); if (++n >= 52) clearInterval(autoT); }, 42 * S.slow); }
 
+const KEY = 'demo.signals-first-entry-guide';
+function remember(){            // 记住现在的平台和方案：存一份，同时写进地址
+  const v = S.plat + '-' + S.mode;
+  try { localStorage.setItem(KEY, v); } catch (e) {}
+  try { history.replaceState(null, '', '#' + v); } catch (e) {}
+}
 function enter(){
   S.run++; cancelGuide(); clearInterval(autoT);
+  remember();
   S.typed = 0; S.kinds = [1,1,1,1]; S.level = 2; S.touched = false; S.lifted = false;
   const r = R(), root = r.root, m = M(), g = r.ghost;
   root.classList.add('notrans'); root.classList.remove('in');
-  root.dataset.mode = S.mode; root.dataset.kind = m.kind; root.dataset.rowval = 'text';
+  root.dataset.mode = S.mode; root.dataset.kind = m.kind; root.dataset.rowval = m.row || 'text'; root.dataset.keep = m.keep && m.kind === 'hint' ? '1' : '';   // 稿上原位轻提示 / 锚点气泡这两屏，这一行右边直接是摘要
   const peek = m.kind === 'sheetpeek' && S.plat === 'app';
   root.dataset.peek = peek ? '1' : '0';
   r.layer.classList.remove('open'); r.qp.classList.remove('open'); r.sig.classList.toggle('pressed', peek); r.val.classList.remove('flash');
   r.beats.forEach((b,i) => { b.classList.remove('post'); b.classList.toggle('on', i === 0); });
-  if (r.efoot) r.efoot.classList.remove('gone');
+  { const sub = $('.sigsub', root); if (sub) sub.classList.remove('gone'); }
   resetTips();
   g.classList.remove('gone'); g.style.cssText = '';
-  $$('.fly', g).forEach(el => { el.style.cssText = ''; });
+  $$('.fly', g).forEach(el => { el.style.cssText = ''; el.classList.remove('landing'); });
   const glt = $('.glt', g); glt.textContent = HINT; glt.classList.remove('swap'); $('.gstrip', g).dataset.hl = '';
   renderText(); renderSettings(); syncUI();
   void root.offsetWidth; root.classList.remove('notrans');
@@ -585,9 +634,9 @@ function enter(){
   const T0 = S.plat === 'app' ? 560 : 320;
   if (m.kind === 'ticker'){ later(() => showBeat(1), T0 + 700); later(() => showBeat(2), T0 + 2400); later(() => showBeat(3), T0 + 4100); later(() => showBeat(0), T0 + 5800); }
   if (m.kind === 'peek'){ later(() => openQp(true), T0 + 450); later(() => { if (!S.touched) openQp(false); }, T0 + 3500); }
-  if (m.kind === 'expand') later(() => openQp(true), T0 + 450);   // 方案 5：展开后不自动收
+  if (m.kind === 'expand') later(() => openQp(true), T0 + 450);   // 方案 5：进入后自己展开
   if (peek) later(kbUp, T0 + 1150);
-  if (m.kind === 'bubble') later(showBubble, T0 + 320);   // 方案 8：页面停稳后气泡出现
+  if (m.kind === 'bubble') later(showBubble, T0 + 320);   // 锚点气泡：页面停稳后气泡出现
   if (m.kind === 'hint'){
     later(liftGhost, T0 + 260);   // 说明和摘要是一块：一起从 Signals 这一行升上来，边升边渐入
     if (m.tour) later(() => tour(1), T0 + 2400);
@@ -602,12 +651,15 @@ function wire(h){
       if (!box || (e.clientY - box.getBoundingClientRect().top) / S.scale < 60) closeSheet();
       return;
     }
+    if (t.closest('.qc-x')){ S.touched = true; openQp(false); return; }   // 5B 的 ×：收起
+    if (h === HW && t.closest('.qp-body')){ S.touched = true; if (!M().tip || t.closest('.tip-btn')) openSheet(); return; }   // 轻提示里只有按钮进设置，点别处不动
     const chip = t.closest('.chip'), card = t.closest('.tcard');
     if (chip){ const i = +chip.dataset.kind; S.touched = true; if (!(S.kinds[i] && S.kinds.filter(Boolean).length === 1)){ S.kinds[i] = S.kinds[i] ? 0 : 1; renderSettings(); syncUI(); } return; }
     if (card){ S.touched = true; S.level = +card.dataset.level; renderSettings(); return; }
     if (t.closest('.src')){ S.touched = true; openSheet(); return; }
-    if (t.closest('.qp-head')){ S.touched = true; cancelGuide(); const open = h.qp.classList.contains('open'); if (open && t.closest('.all,.go')) openSheet(); else openQp(!open); return; }
-    if (t.closest('.efoot')){ openSheet(); return; }
+    if (t.closest('.qp-head')){ S.touched = true; cancelGuide(); const open = h.qp.classList.contains('open'); if (M().tip || (open && t.closest('.all,.go'))) openSheet(); else openQp(!open); return; }
+    if (t.closest('.sigsub')){ openSheet(); return; }
+    if (t.closest('.gx')){ closeHint(); return; }
     if (t.closest('.tip-x')){ closeTip(); return; }
     if (t.closest('.tip-btn')){ stopGuide(); openSheet(); return; }
     if (t.closest('.guide,.bubble')) return;
@@ -621,18 +673,18 @@ wire(HP); wire(HW);
 function syncUI(){
   $$('#gScheme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
   $$('#gPlat button').forEach(b => b.setAttribute('aria-pressed', b.dataset.plat === S.plat));
-  $$('#gKinds button').forEach(b => b.setAttribute('aria-pressed', !!S.kinds[+b.dataset.k]));
   $('#bSlow').setAttribute('aria-pressed', S.slow !== 1);
   $('#cap').textContent = (S.plat === 'web' && CAPS_WEB[S.mode]) || CAPS[S.mode];
-  { const other = S.plat === 'web' ? 'app' : 'web', hid = Object.keys(MODES).filter(k => /^\d+$/.test(k) && MODES[k][other]);   // 列表里没出现的编号：只在另一个平台有
+  { const other = S.plat === 'web' ? 'app' : 'web', num = k => k.replace(/[A-Z]\d?$/, ''), keys = Object.keys(MODES).filter(k => /^\d+[A-Z]?\d?$/.test(k));
+    const mine = new Set(keys.filter(k => !MODES[k][other]).map(num)), hid = [...new Set(keys.filter(k => MODES[k][other]).map(num))].filter(n => !mine.has(n));   // 只在另一个平台有、这边连同号都没有的编号
     $('#lede').textContent = LEDE[S.plat] + (hid.length ? ' ' + hid.join('、') + ' 只在 ' + (other === 'web' ? 'Web' : 'App') + ' 上有。' : ''); }
 }
 function fit(){
   const m = matchMedia('(max-width:767px)').matches;
   document.body.classList.toggle('m', m);
   if (m && S.plat === 'web') S.plat = 'app';
-  if (S.plat !== 'web' && M().web) S.mode = '2';   // Web 专属方案在 App 上没有
-  if (S.plat === 'web' && M().app) S.mode = '2';   // App 专属方案在 Web 上没有
+  if (S.plat !== 'web' && M().web) S.mode = /^5/.test(S.mode) ? '5' : '2';   // Web 的 5A–5C 在 App 上是 5
+  if (S.plat === 'web' && M().app) S.mode = S.mode === '5' ? '5A' : '2';   // App 的 5 在 Web 上是 5A；6 在 Web 上没有
   document.body.classList.toggle('plat-web', S.plat === 'web');
   $('#fitPhone').hidden = S.plat !== 'app'; $('#fitWeb').hidden = S.plat !== 'web';
   if (S.plat === 'app'){
@@ -647,7 +699,6 @@ function fit(){
 function setFit(wrap, el, w, h, sc){ wrap.style.width = w*sc + 'px'; wrap.style.height = h*sc + 'px'; el.style.transform = `scale(${sc})`; S.scale = sc; }
 
 $('#gScheme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.mode; enter(); });
-$('#gKinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.k; if (S.kinds[i] && S.kinds.filter(Boolean).length === 1) return; S.kinds[i] = S.kinds[i] ? 0 : 1; renderSettings(); syncUI(); });
 $('#gPlat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.plat = b.dataset.plat; fit(); enter(); });
 $('#bReplay').addEventListener('click', enter);
 $('#bType').addEventListener('click', autoType);
@@ -659,7 +710,8 @@ addEventListener('keydown', e => {
   else if (e.key.length === 1 && !(e.target.closest && e.target.closest('button') && e.key === ' ')){ type(1); e.preventDefault(); }
 });
 addEventListener('resize', fit);
-{ const h = location.hash.match(/^#(app|web)(?:-(\d))?$/); if (h){ S.plat = h[1]; if (h[2] && MODES[h[2]]) S.mode = h[2]; } }
+{ let saved = ''; try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
+  const h = (location.hash || '#' + saved).match(/^#(app|web)(?:-(\d[A-Z]?\d?))?$/); if (h){ S.plat = h[1]; const old = {'5B1':'5A', '5B2':'5B', '5B3':'5A', '7':'6'}, k = old[h[2]] || (MODES[h[2]] ? h[2] : ''); if (k) S.mode = k; } }   // 旧地址里的 5B1 / 5B2 落到现在的 5A / 5B
 fit(); enter();
 window.__demo = {S, MODES, enter, type, autoType, ghostTarget, flyEl, R};
 </script>
