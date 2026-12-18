@@ -1,7 +1,7 @@
 /* ========== app.js — router & boot ========== */
-import { store, closeSheet } from './state.js?v=local-mxshcy';
-import { renderRoute, TAB_ROUTES } from './screens.js?v=local-mxshcy';
-import { ACTIONS } from './actions.js?v=local-mxshcy';
+import { store, closeSheet } from './state.js?v=local-mxslvt';
+import { renderRoute, TAB_ROUTES } from './screens.js?v=local-mxslvt';
+import { ACTIONS } from './actions.js?v=local-mxslvt';
 
 const pagesEl = document.getElementById('pages');
 const tabbar = document.getElementById('tabbar');
