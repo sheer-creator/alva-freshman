@@ -2,10 +2,10 @@
  * Mirrors the production markets/[ticker] information architecture while
  * keeping the Freshman demo deterministic and entirely client-side.
  */
-import { ENTITIES, ITEMS, SOURCES, itemSources } from './data.js?v=local-mxsnlr';
-import { entityAv, srcAvatar, streamCard } from './cards.js?v=local-mxsnlr';
-import { renderMarkdown } from './markdown.js?v=local-mxsnlr';
-import { store, I } from './state.js?v=local-mxsnlr';
+import { ENTITIES, ITEMS, SOURCES, itemSources } from './data.js?v=local-mxwzyt';
+import { entityAv, srcAvatar, streamCard } from './cards.js?v=local-mxwzyt';
+import { renderMarkdown } from './markdown.js?v=local-mxwzyt';
+import { store, I } from './state.js?v=local-mxwzyt';
 
 export const COMPANY_TABS = [
   ['overview', 'Overview'],
